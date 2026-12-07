@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const sources = await Promise.all(['index.html', 'estudos.html'].map(file => readFile(file, 'utf8')));
+const sources = await Promise.all(['index.html', 'estudos.html'].map(async file =>
+  (await readFile(file, 'utf8')).replaceAll('\r\n', '\n')));
 const [entry, studies] = sources;
 const assets = new Map();
 const sourceImage = /data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]{1000,})/g;
