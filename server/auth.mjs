@@ -3,7 +3,7 @@ import { account, identity, sessionId } from './context.mjs';
 import { authInput, otp, RequestError, uuid, validated } from './contracts.ts';
 import { z } from 'zod';
 
-const sent = { message: 'Se o endereço puder receber a mensagem, você receberá um código por e-mail.' };
+const sent = { message: 'Se o endereço puder receber a mensagem, enviaremos um link ou código por e-mail.' };
 
 function authError(error, message) {
   if (!error) return;
