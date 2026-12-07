@@ -68,3 +68,33 @@ jobs:
           if [ -n "$container" ]; then
             docker logs "$container" 2>&1 | jq -Rrc 'fromjson? | {method, path, status, error_code, msg} | select(.status != null) | del(.msg)'
           fi
+      - name: Restaurar backup integral em banco isolado
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age >/dev/null
+          container="supabase_db_ciclo-de-estudos-privado-local"
+          work="$(mktemp -d)"
+          chmod 700 "$work"
+          docker exec -i "$container" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/backup/seed.sql
+          printf '%s\n' '#!/usr/bin/env bash' 'exec docker exec supabase_db_ciclo-de-estudos-privado-local pg_dump -U postgres -d postgres "$@"' > "$work/pg_dump"
+          chmod 700 "$work/pg_dump"
+          age-keygen -o "$work/identity" 2>/dev/null
+          export CICLO_BACKUP_RECIPIENT="$(age-keygen -y "$work/identity")"
+          export PGSERVICE=ensaio
+          export CICLO_BACKUP_DIR="$work/archive"
+          PATH="$work:$PATH" node scripts/backup-db.mjs
+          (cd "$CICLO_BACKUP_DIR" && sha256sum -c -- *.sha256)
+          docker exec "$container" createdb -U postgres -T template0 ciclo_restore
+          age --decrypt -i "$work/identity" "$CICLO_BACKUP_DIR/"*.age |
+            docker exec -i "$container" pg_restore -U postgres -d ciclo_restore --exit-on-error --single-transaction
+          docker exec -i "$container" psql -X -U postgres -d ciclo_restore -v ON_ERROR_STOP=1 < tests/backup/verify.sql
+      - name: Reexecutar E2E com contas sintéticas
+        shell: bash
+        run: |
+          container="supabase_db_ciclo-de-estudos-privado-local"
+          docker exec "$container" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 +            -c "update study_private.accounts set is_admin=false where user_id in (select id from auth.users where email='backup-admin@example.test')"
+          export CICLO_TEST_PASSWORD="Aa9!$(node -e 'process.stdout.write(require("crypto").randomBytes(18).toString("hex"))')"
+          echo "::add-mask::$CICLO_TEST_PASSWORD"
+          docker exec -i "$container" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -v fixture_password="$CICLO_TEST_PASSWORD" < tests/backup/e2e-accounts.sql
+          npm run test:e2e -- tests/e2e/private.spec.mjs

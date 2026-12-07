@@ -166,7 +166,24 @@ test.describe('Supabase real de homologação', () => {
         await expect(page).toHaveURL(/\/admin$/);
         await expect(page.getByRole('heading', { name: 'Contas' })).toBeVisible();
         await expect(page.getByText(alias('beta'), { exact: true })).toBeVisible();
-        await page.screenshot({ path: info.outputPath('admin.png') });
+        for (const theme of ['light', 'dark', 'black']) {
+          await page.goto('/estudos');
+          await step(page, 'themes');
+          const toggle = page.locator(`[data-theme-mode-option=${theme}]`).first();
+          if (await page.locator('html').getAttribute('data-theme') !== theme) {
+            const saved = page.waitForResponse(response => response.url().endsWith('/api/study') && response.ok());
+            await toggle.click();
+            await saved;
+          }
+          await page.goto('/admin');
+          await expect(page.locator('body')).toHaveAttribute('data-cloud-theme', theme);
+          await expect(page.getByText(alias('beta'), { exact: true })).toBeVisible();
+          await page.screenshot({ path: info.outputPath(`admin-${theme}.png`) });
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+        await page.screenshot({ path: info.outputPath('admin-black-celular.png') });
+        await page.setViewportSize({ width: 1440, height: 900 });
         const row = page.locator('article').filter({ hasText: alias('beta') });
         await row.getByRole('button', { name: 'Revogar' }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Revogar' }).click();
