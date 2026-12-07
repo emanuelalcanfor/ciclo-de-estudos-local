@@ -1,0 +1,19 @@
+# Estado em 04/12/2026
+
+- Base main 53ec77d, origem ciclo-de-estudos-local, checkout em ciclo-de-estudos-privado.
+- Teste local sem dependências externas de build: na raiz, execute py -m http.server 8000 --bind 127.0.0.1 e acesse http://127.0.0.1:8000/ em perfil de teste. Encerre com Ctrl+C. Este projeto não declara build, lint ou suíte automatizada.
+- Chrome headless capturou a entrada em três dimensões. Nenhuma conta ou dado real foi usado. As capturas não são aprovações. A captura estreita requer confirmação com emulação de viewport antes de atribuir o recorte ao CSS.
+- Próximo passo: validar cadastro/login de teste e uma sessão fictícia nos temas claro, escuro e preto. Verificar exportação/importação e navegação por teclado.
+- Hospedagem e integrações externas não foram confirmadas no repositório.
+
+## Homologação local · 05/12/2026
+
+Conta criada pelo módulo local em perfil isolado. Tema e sessão persistiram após reload. Matéria fictícia criada pelo formulário também persistiu. Acionados seis destinos de navegação e registrados três temas. Nenhuma exceção JavaScript observada. Contadores de largura confirmam ausência de overflow horizontal global no cenário inicial testado. Fluxos de importação, recuperação, questões, sessões de estudo e dashboards densamente preenchidos ainda precisam de cobertura específica. Veja references/homologacao-local/validacao.json.
+
+## Modernização em 07/12/2026
+
+- Desenvolvimento na branch `codex/modernizacao-privada-segura`, com a tag local de recuperação `restauracao/privado-pre-nuvem`.
+- Next.js serve a entrada e os módulos existentes. Supabase Auth protege a sessão, e PostgreSQL guarda estudos por conta, decisões administrativas e revisões.
+- Os projetos Supabase privado e privado de homologação existem em São Paulo e receberam as migrações. A Vercel tem variáveis separadas e um preview privado em validação. Veja [Execução e publicação](deploy.md).
+- Testes anteriores à promoção confirmaram login, acesso pendente, isolamento, TOTP, revogação em duas sessões, sincronização e migração a partir de backup legado em ambiente de teste. Consulte [Relatório](relatorio-final.md).
+- Próxima ação de produção depende de SMTP, teste de entrega e configuração do administrador do proprietário. O fluxo de recuperação operacional integral do banco também requer um ensaio em ambiente descartável.

@@ -13,6 +13,9 @@
   font-size: 13px;
 }
 .cloud-sync div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+@media (max-width: 900px) {
+  .cloud-sync { inset: 76px 12px auto; max-width: min(420px, calc(100% - 24px)); margin-left: auto }
+}
 .cloud-password { position: relative; display: block; width: 100% }
 .cloud-password input { padding-right: 48px !important }
 .cloud-password button {

@@ -62,9 +62,9 @@ async function handle(request, method) {
       '/api/bootstrap.js', '/api/study', '/api/study/revisions', '/api/admin', '/api/mfa/prepare', '/api/mfa/verify'];
     if (!routes.includes(path)) throw new RequestError(404, 'Rota inexistente.');
 
-    const client = ctx.supabase();
-    const user = await identity(client);
-    const info = await account(client, user);
+    const client = ctx.hasSession ? ctx.supabase() : null;
+    const user = client ? await identity(client) : null;
+    const info = client ? await account(client, user) : null;
 
     if (method === 'GET') {
       if (path === '/acesso') {

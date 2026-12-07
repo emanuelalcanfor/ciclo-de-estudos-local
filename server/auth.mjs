@@ -86,7 +86,10 @@ export async function authPost(ctx, request, action) {
         authError(error, 'Confira a senha atual.');
         await verifier.auth.signOut({ scope: 'local' });
       }
-      const { error } = await client.auth.updateUser({ password: input.password });
+      const { error } = await client.auth.updateUser({
+        password: input.password,
+        ...(action === 'change' ? { current_password: input.old } : {}),
+      });
       authError(error, 'Não foi possível alterar a senha. Confira os requisitos e use uma senha diferente.');
       const result = await client.auth.signOut({ scope: 'global' });
       ctx.clearSession();

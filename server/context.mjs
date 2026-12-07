@@ -22,6 +22,7 @@ export function context(request) {
   const secure = origin.startsWith('https:');
   const preferenceCookie = secure ? '__Host-ciclo-remember' : 'ciclo-remember';
   const recoveryCookie = secure ? '__Host-ciclo-recovery' : 'ciclo-recovery';
+  const sessionCookie = secure ? '__Host-ciclo-session' : 'ciclo-session';
   let remember = request.cookies.get(preferenceCookie)?.value === '1';
   const queued = new Map();
   const cookieOptions = { httpOnly: true, sameSite: 'lax', secure, path: '/' };
@@ -34,7 +35,7 @@ export function context(request) {
     if (!url || !key) throw new RequestError(503, 'Serviço de acesso indisponível.');
     return createServerClient(url, key, {
       global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
-      cookieOptions: { ...cookieOptions, name: secure ? '__Host-ciclo-session' : 'ciclo-session' },
+      cookieOptions: { ...cookieOptions, name: sessionCookie },
       cookies: {
         getAll() {
           const cookies = new Map(request.cookies.getAll().map(cookie => [cookie.name, cookie]));
@@ -74,6 +75,7 @@ export function context(request) {
   ].join('; ');
   return {
     origin, url, key, nonce, supabase, respond,
+    hasSession: request.cookies.getAll().some(({ name }) => name === sessionCookie || /^\d+$/.test(name.slice(sessionCookie.length + 1)) && name.startsWith(sessionCookie + '.')),
     json: (body, status) => respond(JSON.stringify(body), status, { 'Content-Type': 'application/json; charset=utf-8' }),
     html: (body, status) => respond(body, status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': csp }),
     redirect: path => respond(null, 303, { Location: path }),
@@ -83,7 +85,9 @@ export function context(request) {
     },
     clearSession() {
       for (const { name } of [...request.cookies.getAll(), ...queued.values()]) {
-        if (/^(?:__Host-)?ciclo-session(?:\.\d+)?$/.test(name)) setCookie(name, '', { maxAge: 0 });
+        if (name === sessionCookie || name.startsWith(sessionCookie + '.') || name.startsWith(sessionCookie + '-')) {
+          setCookie(name, '', { maxAge: 0 });
+        }
       }
       setCookie(recoveryCookie, '', { maxAge: 0 });
     },
