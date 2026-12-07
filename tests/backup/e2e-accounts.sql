@@ -16,3 +16,8 @@ update study_private.accounts set status = 'approved'
 where user_id in (select id from auth.users where email in ('alpha@ciclo.example.net','beta@ciclo.example.net'));
 
 select study_private.bootstrap_admin('admin@ciclo.example.net');
+
+insert into auth.users(id, email, raw_user_meta_data, created_at, updated_at)
+select gen_random_uuid(), 'massa-' || n || '@example.test',
+  jsonb_build_object('name', 'Conta sintética ' || n), now() - interval '14 days', now()
+from generate_series(1, 28) as n;

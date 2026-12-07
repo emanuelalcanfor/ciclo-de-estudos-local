@@ -199,6 +199,87 @@ test.describe('Supabase real de homologação', () => {
     await expect(deck).toBeVisible();
   });
 
+  test('provas e simulados são gravados e retornam na lista correta', async ({ page }) => {
+    await login(page, 'alpha');
+    await expect(page).toHaveURL(area);
+    const tag = Date.now().toString();
+    const localDate = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
+    for (const mode of ['contests', 'simulations']) {
+      await step(page, 'contests');
+      const switcher = page.locator(`[data-assessment-mode=${mode}]`);
+      await switcher.click();
+      await page.locator('#showContestCreateBtn').click();
+      const form = page.locator('#contestCreateForm');
+      const label = `Avaliação ${mode} ${tag}`;
+      await form.locator('input[name=name]').fill(label);
+      await form.locator('input[name=cargo]').fill('Cargo sintético');
+      await form.locator('input[name=board]').fill('Banca sintética');
+      const date = form.locator('input[name=date]');
+      if (!await date.inputValue()) {
+        const picker = form.locator('.v480-date-trigger').first();
+        if (await picker.isVisible()) {
+          await picker.click();
+          await page.locator(`.v480-popup button[data-date="${localDate}"]`).click();
+          await page.locator('.v480-popup button[data-apply]').click();
+        } else {
+          await date.fill(localDate);
+        }
+      }
+      await form.locator('#contestDraftTotal').fill('2');
+      await form.locator('[data-contest-draft-field=name]').fill('História');
+      await form.locator('[data-contest-draft-field=count]').fill('2');
+      const write = page.waitForResponse(response => response.url().endsWith('/api/study') && response.ok(), { timeout: 12_000 });
+      await form.locator('button[type=submit]').click();
+      await write;
+      await page.reload();
+      await step(page, 'contests');
+      await page.locator(`[data-assessment-mode=${mode}]`).click();
+      await expect(page.locator('#contestsContent')).toContainText(label);
+    }
+  });
+
+  test('cronômetro e sessão lançam questões nas estatísticas', async ({ page }) => {
+    await login(page, 'beta');
+    await expect(page).toHaveURL(area);
+    const form = page.locator('#appRoot #sessionForm').first();
+    const timer = form.locator('[data-study-timer-toggle]');
+    await timer.click();
+    await expect(timer).toHaveAttribute('data-timer-state', 'running');
+    await timer.click();
+    await expect(timer).not.toHaveAttribute('data-timer-state', 'running');
+    await form.locator('[name=durationMinutes]').fill('25');
+    await form.locator('#openSessionQuestionManagerBtn').click();
+    const row = page.locator('[data-qmanager-row]').first();
+    const topic = 'Revoluções ' + Date.now();
+    const topicField = row.locator('[data-question-topic]');
+    if (!await topicField.isVisible()) await page.locator('[data-qmanager-add]').click();
+    await topicField.fill(topic);
+    await row.locator('[data-question-count]').fill('10');
+    await row.locator('[data-question-correct]').fill('7');
+    await page.locator('[data-qmanager-confirm]').click();
+    const write = page.waitForResponse(response => response.url().endsWith('/api/study') && response.ok(), { timeout: 12_000 });
+    await form.locator('[data-advance=false][type=submit]').click();
+    await write;
+    await page.locator('#reviewAskYes').click();
+    await page.locator('#wizardIntervals').fill('1');
+    await page.locator('#reviewIntervalsContinue').click();
+    const review = page.locator('#reviewCreateForm');
+    await review.locator('[name=lessonTitle]').fill(topic);
+    const reviewWrite = page.waitForResponse(response => response.url().endsWith('/api/study') && response.ok(), { timeout: 12_000 });
+    await review.locator('button[type=submit]').click();
+    await reviewWrite;
+    await step(page, 'questionPerformance');
+    await expect(page.locator('#questionPerformanceContent')).toContainText(topic);
+    await step(page, 'reviewCalendar');
+    const tomorrow = await page.evaluate(() => {
+      const day = new Date();
+      day.setDate(day.getDate() + 1);
+      return day.toLocaleDateString('en-CA');
+    });
+    await page.locator(`#reviewCalendarGrid [data-select-review-date="${tomorrow}"]`).click();
+    await expect(page.locator('#reviewCalendarDayList')).toContainText(topic);
+  });
+
   test('TOTP administrativo, revogação em duas sessões e restauração', async ({ page, browser }, info) => {
     test.setTimeout(150_000);
     const other = await browser.newContext();
@@ -245,6 +326,26 @@ test.describe('Supabase real de homologação', () => {
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
         await page.screenshot({ path: info.outputPath('admin-black-celular.png') });
         await page.setViewportSize({ width: 1440, height: 900 });
+        const nextPage = page.getByRole('button', { name: 'Próxima página' });
+        if (await nextPage.isVisible()) {
+          await nextPage.click();
+          await page.getByRole('button', { name: 'Página anterior' }).click();
+        }
+        const search = page.locator('#adminSearch');
+        await search.fill('inexistente-' + Date.now());
+        await page.getByRole('button', { name: 'Pesquisar' }).click();
+        await expect(page.getByText('Nenhuma conta encontrada.')).toBeVisible();
+        await page.screenshot({ path: info.outputPath('admin-vazio.png') });
+        const adminApi = /\/api\/admin\?/;
+        await page.route(adminApi, route => route.fulfill({
+          status: 503, json: { message: 'Falha simulada para verificar a interface.' },
+        }));
+        await page.getByRole('button', { name: 'Pesquisar' }).click();
+        await expect(page.getByText('Não foi possível carregar as contas.')).toBeVisible();
+        await page.screenshot({ path: info.outputPath('admin-erro.png') });
+        await page.unroute(adminApi);
+        await search.fill('');
+        await page.getByRole('button', { name: 'Pesquisar' }).click();
         const row = page.locator('article').filter({ hasText: alias('beta') });
         await row.getByRole('button', { name: 'Revogar' }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Revogar' }).click();

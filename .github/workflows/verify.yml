@@ -105,4 +105,6 @@ jobs:
             test-results/**/admin-light.png
             test-results/**/admin-dark.png
             test-results/**/admin-black*.png
+            test-results/**/admin-vazio.png
+            test-results/**/admin-erro.png
           retention-days: 7
