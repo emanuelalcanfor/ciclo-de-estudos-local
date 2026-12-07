@@ -141,6 +141,54 @@ test.describe('Supabase real de homologação', () => {
     expect((await download).suggestedFilename()).toMatch(/^backup-ciclo-de-estudos/);
   });
 
+  test('plano, calendário e flashcards confirmam alterações no banco', async ({ page }) => {
+    await login(page, 'beta');
+    await expect(page).toHaveURL(area);
+    const tag = Date.now().toString();
+    const persisted = async action => {
+      const write = page.waitForResponse(response => response.url().endsWith('/api/study') && response.ok(), { timeout: 12_000 });
+      await action();
+      await write;
+    };
+    await step(page, 'studyPlans');
+    await page.locator('#spNewPlanBtn').click();
+    await page.locator('#spPlanModalForm input[name=name]').fill('Plano ' + tag);
+    await persisted(() => page.locator('#spPlanModalForm button[type=submit]').click());
+    await expect(page.locator('#v463PlanName')).toContainText(tag);
+    await page.locator('#spEditPlanBtn').click();
+    await page.locator('#spPlanModalForm input[name=name]').fill('Plano editado ' + tag);
+    await persisted(() => page.locator('#spPlanModalForm button[type=submit]').click());
+    await expect(page.locator('#v463PlanName')).toContainText('Plano editado');
+
+    await step(page, 'calendar');
+    const event = page.locator('#calendarEventForm');
+    if (!await event.isVisible()) await page.locator('#toggleCalendarEventFormBtn').click();
+    await event.locator('[name=title]').fill('Evento ' + tag);
+    const date = event.locator('#v494EventDateText');
+    await date.fill(await page.evaluate(() => new Intl.DateTimeFormat('pt-BR').format(new Date())));
+    await date.press('Tab');
+    await persisted(() => page.locator('#saveCalendarEventBtn').click());
+    await expect(page.locator('#selectedDateEvents')).toContainText(tag);
+
+    await step(page, 'flashcards');
+    await page.locator('#v451NewDeck').click();
+    await page.locator('#v451DeckName').fill('Baralho ' + tag);
+    await persisted(() => page.locator('#v451DeckForm [type=submit]').click());
+    const deck = page.locator('.v451-deck-card').filter({ hasText: tag });
+    await deck.getByRole('button', { name: 'Abrir baralho' }).click();
+    await page.locator('#v451AddCard').click();
+    await page.locator('#v451CardFrontInput').fill('O que revisar?');
+    await page.locator('#v451CardBackInput').fill('História.');
+    await persisted(() => page.locator('#v451CardForm [type=submit]').click());
+    await expect(page.locator('#v451CardList')).toContainText('O que revisar?');
+    await page.locator('#v451StartReview').click();
+    await page.locator('#v451FlipCard').click();
+    await persisted(() => page.locator('#v451RatingGood').click());
+    await page.reload();
+    await step(page, 'flashcards');
+    await expect(deck).toBeVisible();
+  });
+
   test('TOTP administrativo, revogação em duas sessões e restauração', async ({ page, browser }, info) => {
     const other = await browser.newContext();
     try {

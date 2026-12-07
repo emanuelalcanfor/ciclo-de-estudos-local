@@ -85,9 +85,9 @@ jobs:
           export CICLO_BACKUP_DIR="$work/archive"
           PATH="$work:$PATH" node scripts/backup-db.mjs
           (cd "$CICLO_BACKUP_DIR" && sha256sum -c -- *.sha256)
-          docker exec "$container" createdb -U postgres -T template0 ciclo_restore
+          docker exec "$container" createdb -U supabase_admin -T template0 ciclo_restore
           age --decrypt -i "$work/identity" "$CICLO_BACKUP_DIR/"*.age |
-            docker exec -i "$container" pg_restore -U postgres -d ciclo_restore --exit-on-error --single-transaction
+            docker exec -i "$container" pg_restore -U supabase_admin -d ciclo_restore --exit-on-error --single-transaction
           docker exec -i "$container" psql -X -U postgres -d ciclo_restore -v ON_ERROR_STOP=1 < tests/backup/verify.sql
       - name: Reexecutar E2E com contas sintéticas
         shell: bash

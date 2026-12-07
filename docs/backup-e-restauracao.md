@@ -10,4 +10,21 @@ Projetos sem backup automático precisam de cópia fora do Supabase. A documenta
 
 Proposta para a operação inicial: backup diário e antes de cada release, retenção de 30 dias em cofre com criptografia e acesso restrito, teste trimestral de restauração em projeto isolado. O proprietário responde pela guarda e pelo teste. A rotina diária externa ainda precisa ser configurada.
 
+## Gerar e verificar a cópia criptografada
+
+Instale um cliente PostgreSQL compatível com a versão do servidor e o `age`. Configure um serviço libpq exclusivo para o Privado em `PGSERVICEFILE`, com TLS, e disponibilize a senha por `PGPASSFILE` com acesso restrito. Mantenha a identidade privada do `age` em cofre separado. Na estação ou runner com acesso ao banco:
+
+```powershell
+$env:PGSERVICE = 'ciclo-privado-producao'
+$env:CICLO_BACKUP_DIR = 'C:\Cofre\ciclo-privado'
+$env:CICLO_BACKUP_RECIPIENT = 'age1CHAVE-PUBLICA-DO-COFRE'
+node scripts/backup-db.mjs
+```
+
+O script transmite a saída de `pg_dump` ao `age` e cria o arquivo criptografado e o manifesto SHA-256. Compare o hash com `Get-FileHash -Algorithm SHA256`. Use o mesmo comando antes de promover; configure execução diária em uma estação ou runner que permaneça disponível. Configure a expiração de 30 dias no cofre. O script não remove arquivos de retenção nem publica arquivos automaticamente.
+
+## Escopo da restauração
+
+O ensaio de CI restaura o dump em um banco PostgreSQL separado, dentro de uma pilha Supabase descartável que fornece os papéis gerenciados. O dump integral inclui os esquemas e dados acessíveis à conexão usada. Papéis de cluster, credenciais externas, configuração de Auth, chaves de assinatura, SMTP, DNS e configurações da Vercel exigem inventário e recuperação separados. Um restore em outro Supabase gerenciado exige o procedimento suportado pelo provedor, inclusive os esquemas reservados, e nova validação de login e MFA. Em recuperação operacional, invalide sessões restauradas e verifique a possibilidade de reinscrição TOTP. Não copie dumps reais para homologação.
+
 No Windows, em estação com Supabase CLI e Docker ou com cliente PostgreSQL compatível, siga o procedimento oficial de cópia de roles, schema e dados. Use uma conexão do projeto selecionado, configurada por meio seguro, e registre os hashes das cópias. Restaure primeiro em ambiente descartável, compare contagens e teste sessões, permissões e dados restaurados. Evite copiar dados de produção para a homologação de desenvolvimento. [Backup lógico e restauração](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)

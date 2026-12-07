@@ -8,6 +8,7 @@ export default defineConfig({
   testDir: './tests/e2e',
   workers: 1,
   timeout: 70_000,
+  expect: { timeout: 12_000 },
   use: {
     baseURL,
     ...(process.env.CICLO_TEST_CHROME ? { channel: 'chrome' } : {}),
