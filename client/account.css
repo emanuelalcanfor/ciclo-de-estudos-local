@@ -1,0 +1,51 @@
+body[data-cloud-theme="dark"], body[data-cloud-theme="black"] {
+  background: #101927;
+  color: #ecf3ff;
+  --surface: #172438;
+  --surface-2: #21314a;
+  --ink: #ecf3ff;
+  --line: #415472;
+  --sub: #becde2;
+  color-scheme: dark;
+}
+body[data-cloud-theme="black"] { background: #06090e; --surface: #10151d; --surface-2: #1a2532 }
+.cloud-portal { width: min(100% - 32px, 1044px); margin: 28px auto; min-height: calc(100dvh - 120px); color: var(--ink) }
+.cloud-header { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 24px }
+.cloud-header img { display: block; width: 140px; max-height: 80px; object-fit: contain; background: #112b52; border-radius: 12px }
+.cloud-card, .cloud-metrics li, .cloud-account {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: clamp(16px, 3vw, 28px);
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.cloud-card h2, .cloud-account h3 { margin: 0 0 12px }
+.cloud-portal label, .cloud-dialog label { display: grid; align-content: end; gap: 5px; font-weight: 650; font-size: 13px }
+.cloud-portal input, .cloud-portal select, .cloud-dialog textarea {
+  min-height: 42px; max-width: 100%; padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit;
+}
+.cloud-portal select { padding-right: 14px }
+.cloud-portal button, .cloud-dialog button { min-height: 42px; padding: 8px 14px; border-radius: 9px; font-size: 13px }
+.cloud-portal button:disabled { opacity: .55; cursor: default }
+.cloud-portal :focus-visible, .cloud-dialog :focus-visible { outline: 2px solid #4285ed; outline-offset: 2px }
+.cloud-secondary { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line) }
+.cloud-actions, .cloud-filters { display: flex; align-items: end; gap: 8px 12px; flex-wrap: wrap }
+.cloud-filters { margin-bottom: 16px }
+.cloud-metrics { padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; list-style: none }
+.cloud-metrics li { margin: 0; font-size: 13px }
+.cloud-metrics strong { display: block; font-size: 24px }
+.cloud-account { padding: 16px; margin-top: 10px }
+.cloud-account p { margin-top: 0 }
+.cloud-account dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 10px }
+.cloud-account dt { color: var(--sub); font-size: 12px }
+.cloud-account dd { margin: 3px 0 0; font-size: 13px; font-weight: 650 }
+.cloud-timeline { padding-left: 20px; margin-bottom: 0 }
+.cloud-timeline li + li { margin-top: 8px }
+.cloud-dialog { width: min(100% - 32px, 440px); color: var(--ink); margin: auto; max-height: calc(100dvh - 32px) }
+.cloud-dialog::backdrop { background: #091323a0 }
+.cloud-dialog .cloud-actions { justify-content: flex-end }
+.cloud-qr { display: block; width: 180px; max-width: 100%; background: white; padding: 8px; border-radius: 8px }
+.cloud-totp-key { font-family: ui-monospace, monospace }
+.cloud-card #totpCode { display: block; margin: 6px 0 12px }

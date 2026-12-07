@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+*.log
+exports/
+backups/
+node_modules/
+.next/
+.generated/
+public/ciclo-assets/
+supabase/.temp/
+test-results/
+playwright-report/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo

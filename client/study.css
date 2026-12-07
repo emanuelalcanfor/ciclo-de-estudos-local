@@ -1,0 +1,31 @@
+.cloud-sync[hidden], .cloud-sync [hidden] { display: none }
+.cloud-sync {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  z-index: 10000;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 12px 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.cloud-sync div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.cloud-password { position: relative; display: block; width: 100% }
+.cloud-password input { padding-right: 48px !important }
+.cloud-password button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 50% 6px auto auto;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.cloud-password svg { width: 18px; height: 18px }
+.cloud-sync-dialog { max-width: min(440px, calc(100% - 32px)); margin: auto; padding: 20px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px }
+.cloud-sync-dialog::backdrop { background: #101927aa }
+.cloud-sync-dialog div { display: grid; gap: 8px; margin-block: 12px }

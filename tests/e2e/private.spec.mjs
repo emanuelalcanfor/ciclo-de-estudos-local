@@ -1,0 +1,189 @@
+import { createHmac } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const password = process.env.CICLO_TEST_PASSWORD;
+const area = /\/estudos$/;
+const alias = name => `${name}@ciclo.example.net`;
+
+async function login(page, name) {
+  await page.goto('/');
+  await page.locator('#demoEmail').fill(alias(name));
+  await page.locator('#demoPassword').fill(password);
+  await page.locator('#localAuthForm button[type=submit]').click();
+}
+
+async function step(page, view) {
+  await page.locator(`.nav [data-view=${view}]`).first().click();
+  await expect(page.locator(`#appRoot #${view}View`).first()).toBeVisible();
+}
+
+function token(secret) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const char of secret.replaceAll('=', '').toUpperCase()) bits += alphabet.indexOf(char).toString(2).padStart(5, '0');
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map(value => parseInt(value, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac('sha1', key).update(counter).digest();
+  const number = hash.readUInt32BE(hash.at(-1) & 15) & 0x7fffffff;
+  return String(number % 1_000_000).padStart(6, '0');
+}
+
+test('entrada, teclado, recuperação e acesso direto de visitante', async ({ page, request }, info) => {
+  const response = await page.goto('/');
+  expect(response.headers()['content-security-policy']).toContain("script-src-attr 'none'");
+  expect(response.headers()['cache-control']).toContain('no-store');
+  await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('login-desktop.png') });
+  const toggler = page.getByRole('button', { name: 'Mostrar senha' });
+  await toggler.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#demoPassword')).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Esqueceu sua senha?' }).click();
+  await expect(page.getByRole('heading', { name: 'Recuperar senha' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const a11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(a11y.violations.map(item => item.id)).toEqual([]);
+  const legacy = await request.get('/estudos.html', { maxRedirects: 0 });
+  expect(legacy.headers().location).toBe('/');
+  const bootstrap = await request.get('/api/bootstrap.js');
+  expect(bootstrap.status()).toBe(403);
+  expect((await request.post('/api/auth/logout', { data: {} })).status()).toBe(403);
+});
+
+test.describe('Supabase real de homologação', () => {
+  test.skip(!password, 'Requer as contas sintéticas e a senha de homologação.');
+
+  test('e-mail não confirmado e conta pendente ficam fora dos estudos', async ({ page }, info) => {
+    await login(page, 'unconfirmed');
+    await expect(page.locator('#localAuthFeedback')).toContainText('e-mail ainda não confirmado');
+    await login(page, 'pending');
+    await expect(page.getByRole('heading', { name: 'Acesso em análise' })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('acesso-pendente.png') });
+    await page.goto('/estudos.html');
+    await expect(page).toHaveURL(/\/acesso$/);
+    expect((await page.request.get('/api/admin')).status()).toBe(403);
+    expect((await page.request.get('/api/bootstrap.js')).status()).toBe(403);
+  });
+
+  test('módulos, temas, persistência entre dispositivos e proteção administrativa', async ({ page, browser }, info) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.text().includes('Content Security Policy')) errors.push(message.text()); });
+    await login(page, 'alpha');
+    await expect(page).toHaveURL(area);
+    await expect(page.locator('#dashboardView')).toBeVisible();
+    await step(page, 'settings');
+    const name = 'Revisão ' + Date.now();
+    await page.locator('#newSubjectName').fill(name);
+    const persisted = page.waitForResponse(response => response.url().endsWith('/api/study') && response.ok());
+    await page.locator('#addSubjectForm button[type=submit]').click();
+    await persisted;
+    const copy = await browser.newContext();
+    try {
+      const second = await copy.newPage();
+      await login(second, 'alpha');
+      await expect(second).toHaveURL(area);
+      await step(second, 'settings');
+      await expect(second.locator('.subject-row-name').filter({ hasText: name })).toBeVisible();
+      await page.locator('#newSubjectName').fill('Na nuvem ' + Date.now());
+      const firstWrite = page.waitForResponse(response => response.url().endsWith('/api/study') && response.ok());
+      await page.locator('#addSubjectForm button[type=submit]').click();
+      await firstWrite;
+      await second.locator('#newSubjectName').fill('Rascunho ' + Date.now());
+      await second.locator('#addSubjectForm button[type=submit]').click();
+      await expect(second.locator('.cloud-sync [role=status]')).toContainText('Outro dispositivo');
+      const draft = second.waitForEvent('download');
+      await second.getByRole('button', { name: 'Baixar rascunho' }).click();
+      expect((await draft).suggestedFilename()).toBe('ciclo-alteracoes-pendentes.json');
+    } finally {
+      await copy.close();
+    }
+    for (const view of ['studyPlans', 'calendar', 'reviewCalendar', 'contests', 'questionPerformance', 'flashcards']) await step(page, view);
+    for (const theme of ['light', 'dark', 'black']) {
+      await step(page, 'themes');
+      await page.locator(`[data-theme-mode-option=${theme}]`).first().click();
+      await step(page, 'dashboard');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await page.screenshot({ path: info.outputPath('painel-' + theme + '.png') });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await page.screenshot({ path: info.outputPath('painel-celular.png') });
+    expect((await page.request.get('/admin')).status()).toBe(403);
+    expect((await page.request.get('/api/admin')).status()).toBe(403);
+    expect(errors).toEqual([]);
+  });
+
+  test('backup JSON antigo exige confirmação e persiste a migração', async ({ page }) => {
+    await login(page, 'beta');
+    await expect(page).toHaveURL(area);
+    await step(page, 'settings');
+    const name = 'História sintética';
+    const backup = { version: 1, subjects: [{ id: 'legacy-subject', name }], cycle: ['legacy-subject'] };
+    await page.locator('#importFile').setInputFiles({
+      name: 'ciclo-v1-teste.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await expect(page.getByText('Substituir os dados atuais?', { exact: true })).toBeVisible();
+    const withoutCopy = page.locator('#actionConfirmNoCopyAccept');
+    if (await withoutCopy.isVisible()) await withoutCopy.check();
+    const synced = page.waitForResponse(response => response.url().endsWith('/api/study') && response.ok());
+    await page.getByRole('button', { name: 'Importar backup', exact: true }).last().click();
+    await synced;
+    await page.reload();
+    await step(page, 'settings');
+    await expect(page.locator('.subject-row-name').filter({ hasText: name })).toBeVisible();
+    const download = page.waitForEvent('download');
+    await page.locator('#exportBtn').click();
+    expect((await download).suggestedFilename()).toMatch(/^backup-ciclo-de-estudos/);
+  });
+
+  test('TOTP administrativo, revogação em duas sessões e restauração', async ({ page, browser }, info) => {
+    const other = await browser.newContext();
+    try {
+      const student = await other.newPage();
+      await login(student, 'beta');
+      await expect(student).toHaveURL(area);
+      const secondStudent = await browser.newContext();
+      try {
+        const parallel = await secondStudent.newPage();
+        await login(parallel, 'beta');
+        await expect(parallel).toHaveURL(area);
+        await login(page, 'admin');
+        await expect(page).toHaveURL(area);
+        await page.goto('/admin');
+        await expect(page).toHaveURL(/\/admin\/mfa$/);
+        expect((await page.request.get('/api/admin')).status()).toBe(403);
+        await page.getByRole('button', { name: 'Abrir autenticação' }).click();
+        const code = page.getByLabel('Código do autenticador');
+        await expect(code).toBeVisible();
+        const secret = process.env.CICLO_TEST_TOTP || await page.locator('.cloud-totp-key').textContent({ timeout: 5000 });
+        await code.fill(token(secret.trim()));
+        await page.getByRole('button', { name: 'Verificar código' }).click();
+        await expect(page).toHaveURL(/\/admin$/);
+        await expect(page.getByRole('heading', { name: 'Contas' })).toBeVisible();
+        await expect(page.getByText(alias('beta'), { exact: true })).toBeVisible();
+        await page.screenshot({ path: info.outputPath('admin.png') });
+        const row = page.locator('article').filter({ hasText: alias('beta') });
+        await row.getByRole('button', { name: 'Revogar' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Revogar' }).click();
+        await expect(row.getByRole('button', { name: 'Restaurar acesso' })).toBeVisible();
+        expect((await student.request.get('/api/bootstrap.js')).status()).toBe(403);
+        expect((await parallel.request.get('/api/bootstrap.js')).status()).toBe(403);
+        await login(student, 'beta');
+        await expect(student.getByRole('heading', { name: 'Acesso revogado' })).toBeVisible();
+        await row.getByRole('button', { name: 'Restaurar acesso' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Restaurar acesso' }).click();
+        await expect(row.getByRole('button', { name: 'Revogar' })).toBeVisible();
+        await login(student, 'beta');
+        await expect(student).toHaveURL(area);
+      } finally {
+        await secondStudent.close();
+      }
+    } finally {
+      await other.close();
+    }
+  });
+});

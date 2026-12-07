@@ -1,0 +1,13 @@
+# Autenticação e autorização
+
+O Supabase Auth valida credenciais, confirma o e-mail e renova a sessão. O Next.js valida a identidade de cada requisição protegida no serviço de Auth. As permissões são consultadas no PostgreSQL e as funções verificam confirmação, conta, sessão registrada e vencimento. A interface recebe cookies HTTP-only em vez de credenciais persistidas no armazenamento do navegador.
+
+O cadastro cria a situação `pending`. Aprovação e recusa exigem conta administrativa e TOTP. O banco revoga sessões e credenciais de renovação em uma transação com a decisão e seu histórico. A checagem atual de permissão e sessão bloqueia operações com JWT já emitido. O painel de estudos consulta o acesso ao voltar à página e a cada 30 segundos enquanto visível. A revogação preserva registros e versões.
+
+O acesso à administração exige AAL2 no servidor e no banco. A conta inicial é promovida por uma operação explícita do proprietário após confirmar o e-mail. Atualizações administrativas comuns só podem mudar os estados das contas de estudantes. A conta administrativa não tem acesso aos estudos das outras contas.
+
+Na alteração de senha pela área de estudos, informe a senha atual. Um código válido de recuperação autoriza a redefinição por até dez minutos na sessão que o verificou. Confirmação e recuperação aceitam OTP do e-mail ou retorno PKCE pela mesma origem e navegador que iniciaram o fluxo. Respostas genéricas limitam a enumeração. Use pelo menos 12 caracteres e até 72 bytes, incluindo maiúscula, minúscula, número e símbolo.
+
+Na configuração de Auth de cada ambiente, habilite confirmação por e-mail, desabilite identidades anônimas, habilite TOTP e configure o mesmo piso de senha no provedor. Use limites de Auth para envio, login, cadastro e OTP. O provedor aplica os limites de modo compartilhado entre instâncias da aplicação. A atribuição por IP do usuário atrás do servidor requer o encaminhamento confiável descrito pelo Supabase. [Limites de Auth](https://supabase.com/docs/guides/auth/rate-limits)
+
+A confirmação de e-mail em produção exige SMTP próprio para destinatários externos à equipe. Defina Site URL com a origem exata e inclua a URL exata `/auth/callback` na lista de redirecionamentos. Os templates versionados em `supabase/templates` usam códigos. O modelo padrão com link também pode ser usado se o retorno PKCE estiver verificado. Configure SMTP e templates nos painéis de cada projeto e teste cadastro e recuperação com caixas de homologação. [SMTP](https://supabase.com/docs/guides/auth/auth-smtp) · [Templates](https://supabase.com/docs/guides/auth/auth-email-templates)

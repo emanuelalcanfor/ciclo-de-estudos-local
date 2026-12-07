@@ -1,0 +1,35 @@
+name: Verificar
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - name: Verificar arquivos sensíveis
+        shell: bash
+        run: |
+          if git ls-files | grep -E '(^|/)(\.env($|\.)|backups/|exports/|\.vercel/)' | grep -v -E '(^|/)\.env\.example$'; then
+            exit 1
+          fi
+          if git grep -lIE 'sb_secret_[[:alnum:]_-]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[[:alnum:]_]{30,}' -- . ':!.github/workflows/verify.yml'; then
+            exit 1
+          fi
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
