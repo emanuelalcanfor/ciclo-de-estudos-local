@@ -19,3 +19,7 @@ MailerSend também oferece relay SMTP. Antes de adotá-lo, confirme elegibilidad
 ## Ativação do administrador
 
 Após validar SMTP, prepare uma janela controlada com Deployment Protection para ativar a primeira conta na infraestrutura de produção. Use uma origem exata autorizada no Auth. O proprietário cadastra a conta indicada e confirma a própria mensagem. O operador confirma no projeto de produção que a conta está verificada e executa o comando em [Administração](administracao.md). O proprietário registra o TOTP, e a validação confirma a negativa com AAL1 e as operações autorizadas com AAL2. A autorização de publicação é uma etapa posterior.
+
+## Piloto sem domínio próprio
+
+O proprietário escolheu testar com um Gmail dedicado. O próprio titular habilita a verificação em duas etapas e insere a senha de app diretamente em **Authentication → Emails → SMTP Settings**, no Supabase de homologação. Use `smtp.gmail.com`, porta `587`, e o endereço dedicado como usuário e remetente. A disponibilidade depende das configurações da conta Google. Valide entrega e falhas com caixa externa antes de considerar o mesmo provedor para produção. [Servidor SMTP do Gmail](https://support.google.com/a/answer/176600) · [Senhas de app do Google](https://support.google.com/accounts/answer/185833)

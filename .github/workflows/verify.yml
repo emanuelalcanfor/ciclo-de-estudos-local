@@ -98,3 +98,11 @@ jobs:
           echo "::add-mask::$CICLO_TEST_PASSWORD"
           docker exec -i "$container" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -v fixture_password="$CICLO_TEST_PASSWORD" < tests/backup/e2e-accounts.sql
           npm run test:e2e -- tests/e2e/private.spec.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telas-sinteticas-de-homologacao
+          path: |
+            test-results/**/admin-light.png
+            test-results/**/admin-dark.png
+            test-results/**/admin-black*.png
+          retention-days: 7

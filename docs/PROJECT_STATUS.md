@@ -18,3 +18,10 @@ Conta criada pelo módulo local em perfil isolado. Tema e sessão persistiram ap
 - Testes anteriores à promoção confirmaram login, acesso pendente, isolamento, TOTP, revogação em duas sessões, sincronização e migração a partir de backup legado em ambiente de teste. Consulte [Relatório](relatorio-final.md).
 - O GitHub Actions também confirmou cadastro, verificação e recuperação de senha usando GoTrue e Mailpit em ambiente isolado.
 - Próxima ação de produção depende de SMTP, teste de entrega e configuração do administrador do proprietário. O fluxo de recuperação operacional integral do banco também requer um ensaio em ambiente descartável.
+
+## Homologação final
+
+- O ensaio de CI gerou um dump PostgreSQL criptografado, validou SHA-256 e restaurou em outro banco na pilha descartável. As verificações confirmaram contas e papéis da aplicação, documentos, revisões, histórico administrativo, RLS e funções. [Execução verificada](https://github.com/emanuelalcanfor/ciclo-de-estudos-local/actions/runs/47912272264)
+- O proprietário escolheu um Gmail dedicado para o piloto. As credenciais devem ser inseridas pelo titular diretamente no Supabase de homologação. Consulte [SMTP](smtp-publicacao.md).
+- A auditoria de publicação registrou os avisos dos dois projetos, os grants efetivos e as fronteiras de acesso. Consulte [Auditoria](auditoria-publicacao.md).
+- Continuam pendentes a entrega SMTP externa, a ativação do administrador de produção, o destino e agendamento de backups operacionais, os cenários da matriz ainda sem evidência e a autorização final de publicação.

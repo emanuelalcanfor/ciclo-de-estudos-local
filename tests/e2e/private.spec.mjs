@@ -169,6 +169,16 @@ test.describe('Supabase real de homologação', () => {
     await date.press('Tab');
     await persisted(() => page.locator('#saveCalendarEventBtn').click());
     await expect(page.locator('#selectedDateEvents')).toContainText(tag);
+    const calendarItem = page.locator('#selectedDateEvents').locator('[data-open-calendar-event]').filter({ hasText: tag });
+    await calendarItem.locator('[data-edit-calendar-event]').click();
+    await event.locator('[name=title]').fill('Evento editado ' + tag);
+    await persisted(() => page.locator('#saveCalendarEventBtn').click());
+    await expect(page.locator('#selectedDateEvents')).toContainText('Evento editado ' + tag);
+    await calendarItem.locator('[data-delete-calendar-event]').click();
+    const accept = page.locator('#actionConfirmNoCopyAccept');
+    if (await accept.isVisible()) await accept.check();
+    await persisted(() => page.locator('#actionConfirmProceedBtn').click());
+    await expect(calendarItem).toHaveCount(0);
 
     await step(page, 'flashcards');
     await page.locator('#v451NewDeck').click();
@@ -190,6 +200,7 @@ test.describe('Supabase real de homologação', () => {
   });
 
   test('TOTP administrativo, revogação em duas sessões e restauração', async ({ page, browser }, info) => {
+    test.setTimeout(150_000);
     const other = await browser.newContext();
     try {
       const student = await other.newPage();
@@ -226,6 +237,8 @@ test.describe('Supabase real de homologação', () => {
           await page.goto('/admin');
           await expect(page.locator('body')).toHaveAttribute('data-cloud-theme', theme);
           await expect(page.getByText(alias('beta'), { exact: true })).toBeVisible();
+          const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+          expect(results.violations.map(violation => ({ id: violation.id, elements: violation.nodes.map(node => node.target) }))).toEqual([]);
           await page.screenshot({ path: info.outputPath(`admin-${theme}.png`) });
         }
         await page.setViewportSize({ width: 390, height: 844 });

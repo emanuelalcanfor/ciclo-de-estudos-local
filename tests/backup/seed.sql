@@ -14,3 +14,6 @@ update public.study_documents set revision = 2, mutation_id = gen_random_uuid(),
 
 insert into auth.sessions (id, user_id)
 values ('d1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000002');
+
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at)
+values (gen_random_uuid(), 'c1000000-0000-4000-8000-000000000001', 'totp', 'unverified', now(), now());

@@ -9,6 +9,7 @@ body[data-cloud-theme="dark"], body[data-cloud-theme="black"] {
   color-scheme: dark;
 }
 body[data-cloud-theme="black"] { background: #06090e; --surface: #10151d; --surface-2: #1a2532 }
+body:is([data-cloud-theme="dark"], [data-cloud-theme="black"]) .public-footer { color: var(--sub) }
 .cloud-portal { width: min(100% - 32px, 1044px); margin: 28px auto; min-height: calc(100dvh - 120px); color: var(--ink) }
 .cloud-header { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 24px }
 .cloud-header img { display: block; width: 140px; max-height: 80px; object-fit: contain; background: #112b52; border-radius: 12px }
@@ -34,6 +35,7 @@ body[data-cloud-theme="black"] { background: #06090e; --surface: #10151d; --surf
   background-repeat: no-repeat;
 }
 .cloud-portal button, .cloud-dialog button { min-height: 42px; padding: 8px 14px; border-radius: 9px; font-size: 13px }
+.cloud-portal .inlinebtn, .cloud-dialog .inlinebtn { --accent-button: #087575; --accent-button-hover: #065c5d }
 .cloud-portal button:disabled { opacity: .55; cursor: default }
 .cloud-portal :focus-visible, .cloud-dialog :focus-visible { outline: 2px solid #4285ed; outline-offset: 2px }
 .cloud-secondary { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line) }
