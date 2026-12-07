@@ -35,6 +35,7 @@ test('entrada, teclado, recuperação e acesso direto de visitante', async ({ pa
   expect(response.headers()['content-security-policy']).toContain("script-src-attr 'none'");
   expect(response.headers()['cache-control']).toContain('no-store');
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
+  await expect(page.getByText('Acesso local', { exact: false })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('login-desktop.png') });
   const toggler = page.getByRole('button', { name: 'Mostrar senha' });
   await toggler.focus();

@@ -16,4 +16,5 @@ Conta criada pelo módulo local em perfil isolado. Tema e sessão persistiram ap
 - Next.js serve a entrada e os módulos existentes. Supabase Auth protege a sessão, e PostgreSQL guarda estudos por conta, decisões administrativas e revisões.
 - Os projetos Supabase privado e privado de homologação existem em São Paulo e receberam as migrações. A Vercel tem variáveis separadas e um preview privado em validação. Veja [Execução e publicação](deploy.md).
 - Testes anteriores à promoção confirmaram login, acesso pendente, isolamento, TOTP, revogação em duas sessões, sincronização e migração a partir de backup legado em ambiente de teste. Consulte [Relatório](relatorio-final.md).
+- O GitHub Actions também confirmou cadastro, verificação e recuperação de senha usando GoTrue e Mailpit em ambiente isolado.
 - Próxima ação de produção depende de SMTP, teste de entrega e configuração do administrador do proprietário. O fluxo de recuperação operacional integral do banco também requer um ensaio em ambiente descartável.

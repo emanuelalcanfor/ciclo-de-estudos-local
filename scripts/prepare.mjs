@@ -45,7 +45,7 @@ const baseLogin = entryScript
   .replace("Crie seu perfil neste navegador e comece a estudar.", "Confirme seu e-mail e aguarde a aprovação do acesso.")
   .replace("Mínimo de 10 caracteres", "Mínimo de 12 caracteres")
   .replace(/(register\?|novamente',)10/g, (_, prefix) => prefix + '12')
-  .replace(/<p class="local-privacy">[^<]*<\/p>/g, '');
+  .replace(/<div class="local-privacy">[^<]*<\/div>/g, '');
 
 const loginScript = await readFile('client/login.js', 'utf8');
 const accountScript = await readFile('client/account.js', 'utf8');
@@ -79,6 +79,12 @@ study = required(study, 'Altere a senha de acesso ao seu perfil neste navegador.
 study = required(study, 'Alterações salvas neste dispositivo.', 'Alterações recebidas. Confira a confirmação de sincronização.');
 study = required(study, '<div class="v451-security-row"><div><strong>Privacidade local</strong>',
   '<div class="v451-security-row"><div><strong>Privacidade dos estudos</strong>');
+study = required(study, 'Os registros ficam separados por perfil, mas não são criptografados. Não há recuperação por e-mail. Exporte backups regularmente.',
+  'Seus estudos são sincronizados entre dispositivos autorizados. Exporte um backup JSON para guardar uma cópia.');
+study = required(study, '<strong>Acesso local</strong>', '<strong>Acesso privado</strong>');
+study = required(study, '<strong>Conta local ativa</strong>', '<strong>Conta aprovada</strong>');
+study = required(study, '<small>Validade</small><strong>Não se aplica</strong>', '<small>Sessão</small><strong>Ativa</strong>');
+study = study.replaceAll('Perfil local', 'Perfil de estudos');
 study = study.replace('Importar este backup substituirá os dados atuais do Ciclo de Estudos pelos dados contidos no arquivo selecionado.',
   'Ao confirmar, você associa o arquivo à conta atual e substitui os dados de estudos na nuvem. Use somente um backup da sua própria conta.');
 study = required(study, 'const parsed = JSON.parse(await file.text());',
