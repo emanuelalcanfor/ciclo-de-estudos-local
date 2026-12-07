@@ -6,13 +6,16 @@ test.skip(!mailpit, 'Requer a infraestrutura Supabase local com Mailpit.');
 
 async function messageCode(request, email, subject) {
   let message;
+  let recipients = 0;
   await expect.poll(async () => {
     const list = await request.get(mailpit + '/api/v1/messages');
-    if (!list.ok()) return false;
-    message = (await list.json()).messages.find(item =>
-      item.Subject === subject && item.To.some(address => address.Address === email));
-    return Boolean(message);
-  }, { timeout: 25_000 }).toBe(true);
+    if (!list.ok()) return { mailbox: list.status(), recipients: 0, matchingSubject: false };
+    const candidates = (await list.json()).messages.filter(item =>
+      item.To.some(address => address.Address.toLowerCase() === email));
+    recipients = candidates.length;
+    message = candidates.find(item => item.Subject === subject);
+    return { mailbox: list.status(), recipients: Math.min(recipients, 1), matchingSubject: Boolean(message) };
+  }, { timeout: 15_000 }).toEqual({ mailbox: 200, recipients: 1, matchingSubject: true });
   const detail = await request.get(mailpit + '/api/v1/message/' + message.ID);
   const emailBody = await detail.json();
   const code = (emailBody.Text || emailBody.HTML).match(/\b\d{6}\b/)?.[0];
@@ -30,7 +33,9 @@ test('cadastro, confirmação e recuperação com GoTrue e SMTP de teste', async
   await page.locator('#demoEmail').fill(email);
   await page.locator('#demoPassword').fill(previous);
   await page.locator('#demoConfirmPassword').fill(previous);
+  const signup = page.waitForResponse(response => response.url().endsWith('/api/auth/register'));
   await page.locator('#localAuthForm button[type=submit]').click();
+  expect((await signup).status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Confirmar e-mail' })).toBeVisible();
   const confirmed = await messageCode(request, email, 'Confirme seu e-mail');
   await page.getByLabel('Código do e-mail').fill(confirmed);

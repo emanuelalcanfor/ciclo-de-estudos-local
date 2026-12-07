@@ -60,3 +60,11 @@ jobs:
           echo "::add-mask::$secret"
           printf '%s\n' "SUPABASE_PUBLISHABLE_KEY=$key" "RECOVERY_COOKIE_SECRET=$secret" >> "$GITHUB_ENV"
       - run: npm run test:e2e -- tests/e2e/mail.spec.mjs
+      - name: Diagnosticar status do Auth
+        if: failure()
+        shell: bash
+        run: |
+          container="$(docker ps --filter 'name=supabase_auth_ciclo-de-estudos-privado-local' --format '{{.ID}}' | head -n 1)"
+          if [ -n "$container" ]; then
+            docker logs "$container" 2>&1 | jq -Rrc 'fromjson? | {method, path, status, error_code, msg} | select(.status != null) | del(.msg)'
+          fi
