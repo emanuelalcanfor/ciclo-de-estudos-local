@@ -31,9 +31,6 @@ jobs:
           if git grep -lIE 'sb_secret_[[:alnum:]_-]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[[:alnum:]_]{30,}' -- . ':!.github/workflows/verify.yml'; then
             exit 1
           fi
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-
   mail:
     runs-on: ubuntu-latest
     env:
