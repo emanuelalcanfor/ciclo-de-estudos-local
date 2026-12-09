@@ -23106,7 +23106,7 @@ html[data-theme][data-accent-theme] body #studyPlansView .plan-filter-pills .pla
 
 <style id="ciclo-ajustes-calendarios-filtros-sessao">
 /* Calendários principais: delimitação por superfície, sem restaurar contornos decorativos. */
-html[data-theme="light"]{--ciclo-day-bg:#eef2f7;--ciclo-field-shadow:0 2px 7px rgb(24 43 66 / 9%);--ciclo-question-shadow:0 2px 9px rgb(24 43 66 / 8%);--ciclo-filter-bg:#edf2f8;--ciclo-filter-line:#d7dfe9;}
+html[data-theme="light"]{--ciclo-day-bg:#eef2f7;--ciclo-field-shadow:0 2px 7px rgb(24 43 66 / 9%);--ciclo-question-shadow:0 1px 3px rgb(24 43 66 / 5%);--ciclo-filter-bg:#edf2f8;--ciclo-filter-line:#d7dfe9;}
 html[data-theme="black"]{--ciclo-day-bg:#2c333e;--ciclo-field-shadow:0 2px 8px rgb(0 0 0 / 20%);--ciclo-question-shadow:0 2px 8px rgb(0 0 0 / 23%);}
 html[data-theme="dark"]{--ciclo-day-bg:#293b57;--ciclo-field-shadow:0 2px 8px rgb(0 0 0 / 20%);--ciclo-question-shadow:0 2px 8px rgb(0 0 0 / 23%);}
 html[data-theme][data-accent-theme] body :is(#calendarView,#reviewCalendarView) .calendar-grid .calendar-day:not(.is-today):not(.is-selected){background:var(--ciclo-day-bg)!important;}
@@ -23120,6 +23120,8 @@ html[data-theme] #studyPlansView .plan-filter-select .ce-select-button{backgroun
 html[data-theme][data-accent-theme] body #studyPlansView .plan-filter-pills .plan-filter-pill{display:grid!important;place-items:center!important;justify-content:center!important;align-items:center!important;text-align:center!important;flex:1 1 0!important;min-width:0!important;padding:0 3px!important;line-height:1.2!important;}
 /* Histórico de questões: só o modo claro tem os filtros clareados; sombra sem alterar cor dos KPIs. */
 html[data-theme][data-accent-theme] body #questionPerformanceView .tracking-panel[aria-labelledby="questionLogHeading"] .question-analytics-metrics > .question-summary-metric{box-shadow:var(--ciclo-question-shadow)!important;}
+/* Modo claro: contraste suave dos quatro indicadores do Historico de questoes, sem contorno. */
+html[data-theme="light"][data-accent-theme] body #questionPerformanceView .tracking-panel[aria-labelledby="questionLogHeading"] .question-analytics-metrics > .question-summary-metric{background:#edf1f5!important;border-color:transparent!important;}
 /* Navegação de mês/ano: mesmo tamanho do glifo no seletor de data/hora e no intervalo. */
 html[data-theme] body :is(.question-range-nav,.v481-navgroup button,.v480-monthnav button){display:grid!important;place-items:center!important;font-size:19px!important;line-height:1!important;padding:0!important;text-align:center!important;}
 html[data-theme] body .calendar-jump-picker-header .icon-btn{display:grid!important;place-items:center!important;}
@@ -23137,6 +23139,46 @@ html[data-theme][data-accent-theme] body #editSessionForm :is(.v480-date-holder,
 html[data-theme][data-accent-theme] body #editSessionForm :is(select[name="subjectId"],input[name="durationMinutes"],textarea[name="notes"],.ce-select-button,.v480-date-trigger):hover:not(:disabled){border-color:var(--accent-border)!important;}
 </style>
 
+<style id="ciclo-edicao-sessao-linha-unica">
+/* Historico de estudos: layout exclusivo do formulario de correcao. */
+html body #editSessionForm > .session-form-grid {
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:12px 14px!important;
+  align-items:start!important;
+}
+html body #editSessionForm > .session-form-grid > label {
+  min-width:0;
+  margin:0;
+}
+html body #editSessionForm > .session-form-grid > :nth-child(n+4) {
+  grid-column:1 / -1!important;
+  min-width:0;
+}
+html[data-theme][data-accent-theme] body #editSessionForm :is(.ce-select-shell,.v480-date-holder) {
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+}
+html[data-theme][data-accent-theme] body #editSessionForm :is(select[name="subjectId"],input[name="studiedAt"]:not(.v480-native-field),input[name="durationMinutes"],.ce-select-button,.v480-date-trigger) {
+  height:44px!important;
+  min-height:44px!important;
+  box-sizing:border-box!important;
+}
+/* No tablet, preservar a leitura de nomes longos e da data completa. */
+@media (min-width:701px) and (max-width:1049px) {
+  html body #editSessionForm > .session-form-grid {
+    grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)!important;
+  }
+  html body #editSessionForm > .session-form-grid > label:first-child {grid-column:1 / -1!important;}
+}
+/* Desktop: 46% materia, 33% data e horario, 21% duracao (descontando os gaps). */
+@media (min-width:1050px) {
+  html body #editSessionForm > .session-form-grid {
+    grid-template-columns:minmax(0,2.3fr) minmax(0,1.65fr) minmax(0,1.05fr)!important;
+  }
+  html body #editSessionForm > .session-form-grid > label:nth-child(-n+3) {grid-column:auto!important;}
+}
+</style>
 </body>
 </html>
 
