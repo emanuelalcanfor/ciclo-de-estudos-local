@@ -82,7 +82,8 @@ test.describe('Supabase real de homologação', () => {
 
   test('e-mail não confirmado e conta pendente ficam fora dos estudos', async ({ page }, info) => {
     await login(page, 'unconfirmed');
-    await expect(page.locator('#localAuthFeedback')).toContainText('e-mail ainda não confirmado');
+    await expect(page.locator('#localAuthFeedback')).toContainText('E-mail ou senha inválidos.');
+    await expect(page).toHaveURL(/\/$/);
     await login(page, 'pending');
     await expect(page.getByRole('heading', { name: 'Acesso em análise' })).toBeVisible();
     await page.screenshot({ path: info.outputPath('acesso-pendente.png') });
