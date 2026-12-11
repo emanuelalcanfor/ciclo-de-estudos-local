@@ -32,3 +32,9 @@ Conta criada pelo módulo local em perfil isolado. Tema e sessão persistiram ap
 - O proprietário confirmou o endereço principal. O administrador sintético foi revogado com registro na trilha e o endereço do titular tornou-se o único administrador da homologação. A definição da senha e o TOTP dependem da participação do titular.
 - O Gmail dedicado entregou mensagens de confirmação e recuperação. O titular relatou ausência de código nas mensagens anteriores. Os modelos com código e link foram salvos novamente e o painel confirmou a atualização.
 - O agendamento de backup para Windows passou pela simulação e pela validação de destino de conexão. A ativação depende do cofre e da estação ou runner. Consulte a [matriz](matriz-homologacao.md) para distinguir evidências e verificações pendentes.
+
+## Correção de autenticação em homologação · 11/12/2026
+
+- A conta principal está confirmada e aprovada. A pilha anterior dependia do cookie PKCE no mesmo endereço e navegador e encaminhava qualquer retorno inválido à confirmação de cadastro. O fluxo novo verifica o link no servidor por uma ação explícita ou aceita o código do e-mail.
+- O SMTP de homologação usa Gmail na porta 587 e intervalo de 60 segundos por destinatário. O Gmail recebeu cadastro, reenvio e recuperação com link e código para dois endereços fictícios autorizados. Os ensaios contra o Supabase de homologação confirmaram ambos os modos, rejeição de código substituído, redefinição, rejeição de senha errada e login com a senha nova.
+- A redefinição da senha da conta principal cabe ao titular. O ensaio usou apenas as duas contas fictícias. Consulte [Autenticação](autenticacao.md).

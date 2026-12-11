@@ -45,7 +45,7 @@ export const authInput = {
   recover: z.strictObject({ email }),
   resend: z.strictObject({ email }),
   confirm: z.strictObject({ email, token: otp, type: z.enum(['signup', 'recovery']) }),
-  'confirm-link': z.strictObject({ token_hash: z.string().regex(/^(?:pkce_)?[a-f0-9]{64}$/), type: z.enum(['signup', 'recovery']) }),
+  'confirm-link': z.strictObject({ token_hash: z.string().regex(/^(?:pkce_)?(?:[a-f0-9]{56}|[a-f0-9]{64})$/), type: z.enum(['signup', 'recovery']) }),
   reset: z.strictObject({ password: newPassword }),
   change: z.strictObject({ old: password.min(1), password: newPassword }),
   logout: z.strictObject({}),

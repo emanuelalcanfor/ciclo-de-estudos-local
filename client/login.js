@@ -21,8 +21,8 @@ function show(message, kind = 'info') {
   tone = kind;
   const feedback = document.querySelector('#localAuthFeedback');
   feedback.dataset.tone = kind;
-  feedback.textContent = message;
   feedback.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  feedback.textContent = message;
 }
 
 function cooldown(seconds) {
@@ -206,7 +206,7 @@ authApp.addEventListener('submit', async event => {
 });
 
 const requested = url.searchParams.get('view');
-if (fromEmail && /^(?:pkce_)?[a-f0-9]{64}$/.test(linkToken) && ['signup', 'recovery'].includes(fragment.get('type'))) {
+if (fromEmail && /^(?:pkce_)?(?:[a-f0-9]{56}|[a-f0-9]{64})$/.test(linkToken) && ['signup', 'recovery'].includes(fragment.get('type'))) {
   page = 'link';
 } else {
   page = views.has(requested) ? requested : 'login';

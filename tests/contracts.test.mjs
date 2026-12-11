@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isSameOrigin, newPassword, readJson, saveInput, scriptJson } from '../server/contracts.ts';
+import { authInput, isSameOrigin, newPassword, readJson, saveInput, scriptJson } from '../server/contracts.ts';
+
+test('confirmação por link aceita o formato entregue pelo Supabase e limita a finalidade', () => {
+  const token_hash = 'pkce_' + 'a'.repeat(56);
+  assert.ok(authInput['confirm-link'].safeParse({ token_hash, type: 'signup' }).success);
+  assert.ok(authInput['confirm-link'].safeParse({ token_hash, type: 'recovery' }).success);
+  assert.equal(authInput['confirm-link'].safeParse({ token_hash, type: 'magiclink' }).success, false);
+  assert.equal(authInput['confirm-link'].safeParse({ token_hash, type: 'signup', redirect_to: '/estudos' }).success, false);
+});
 
 test('payload de estudo preserva a sequência de matérias e aceita uma preferência sem dados', () => {
   const base = { account: '10000000-0000-4000-8000-000000000001', mutation: '10000000-0000-4000-8000-000000000002', revision: 0 };
