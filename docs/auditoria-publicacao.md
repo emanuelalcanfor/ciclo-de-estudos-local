@@ -29,3 +29,9 @@ Foram consultados os advisors de produção e homologação e o catálogo Postgr
 - A Vercel mostrou quatro variáveis de produção e três restritas à branch de preview. A inspeção usou nomes, tipos e destinos sem descriptografar valores.
 
 Os avisos de RPC são aceitos pelos controles acima. O resultado de `npm audit` cobre dependências conhecidas. A revisão do banco, das fronteiras HTTP e dos fluxos hospedados foi executada separadamente.
+
+## Operações administrativas em homologação · 11/12/2026
+
+- A nova RPC `study_admin_account_action` exige conta aprovada, sessão ativa e AAL2. O catálogo confirmou execução para `authenticated` e bloqueio para `anon`. A função bloqueia a conta-alvo durante a operação e rejeita alvos administradores, a própria conta e decisões sobre estados desatualizados.
+- A revogação de sessão elimina a sessão e o token de renovação, preserva a autorização e registra a operação. Suspensão e revogação de acesso também atualizam o estado da conta.
+- A exclusão exige conta revogada, e-mail exato e verificação do autenticador nos últimos dez minutos, conferida pela declaração `amr` do JWT. A trilha guarda o UUID do alvo após a exclusão. O painel nunca consulta documentos de estudos das contas listadas.

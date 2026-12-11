@@ -18,14 +18,14 @@ async function completeEmail(page, request, email, type) {
   const detail = await request.get(mailpit + '/api/v1/message/' + message.ID);
   const emailBody = await detail.json();
   const link = emailBody.HTML.match(/href="([^"]+\/auth\/v1\/verify\?[^"]+)"/)?.[1]?.replaceAll('&amp;', '&');
-  if (link) {
-    expect(new URL(link).searchParams.get('type')).toBe(type);
-    await page.goto(link);
-  } else {
-    const code = (emailBody.Text || emailBody.HTML).match(/\b\d{6}\b/)?.[0];
-    expect(Boolean(code)).toBe(true);
+  const code = emailBody.HTML.match(/<strong>(\d{6})<\/strong>/)?.[1];
+  expect(Boolean(link && code), 'O e-mail de teste contém link e código').toBe(true);
+  expect(new URL(link).searchParams.get('type')).toBe(type);
+  if (type === 'signup') {
     await page.getByLabel('Código do e-mail').fill(code);
     await page.getByRole('button', { name: 'Verificar código' }).click();
+  } else {
+    await page.goto(link);
   }
 }
 

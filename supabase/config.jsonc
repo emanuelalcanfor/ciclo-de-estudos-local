@@ -29,8 +29,8 @@
       "otp_length": 6,
       "otp_expiry": 600,
       "template": {
-        "confirmation": { "subject": "Confirme seu e-mail", "content_path": "./supabase/templates/confirmation.html" },
-        "recovery": { "subject": "Recupere sua senha", "content_path": "./supabase/templates/recovery.html" }
+        "confirmation": { "subject": "Confirme seu e-mail | Ciclo de Estudos Privado", "content_path": "./supabase/templates/confirmation.html" },
+        "recovery": { "subject": "Redefina sua senha | Ciclo de Estudos Privado", "content_path": "./supabase/templates/recovery.html" }
       }
     }
   }

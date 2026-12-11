@@ -13,13 +13,26 @@
   gap: 8px;
 }
 .cloud-admin-nav, .cloud-admin-profile .cloud-filters { margin-bottom: 14px }
-.cloud-admin-profile button, .cloud-account-menu summary { min-height: 42px }
+.cloud-admin-profile button:not(.v448-clear-search), .cloud-account-menu summary { min-height: 42px }
 .cloud-admin-profile .primary-btn,
 .cloud-admin-profile .primary-btn:hover:not(:disabled),
 .cloud-admin-nav [aria-pressed="true"],
 .cloud-admin-nav [aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--accent-button, var(--accent));
+  background: var(--admin-accent, var(--accent-button, var(--accent)));
   color: var(--accent-on, #fff);
+}
+html:is([data-theme="dark"], [data-theme="black"]):is([data-accent-theme="red"], [data-accent-theme="pink"]) {
+  --admin-accent: color-mix(in srgb, var(--accent-button, var(--accent)) 85%, #000);
+}
+html:is([data-theme="dark"], [data-theme="black"]):is([data-accent-theme="red"], [data-accent-theme="pink"])
+  .cloud-admin-profile .primary-btn:not(:disabled) {
+  background: var(--admin-accent) !important;
+  color: #fff !important;
+}
+html:is([data-theme="dark"], [data-theme="black"]):is([data-accent-theme="red"], [data-accent-theme="pink"])
+  #profileView .account-tabs [data-account-tab="administracao"].active {
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
 }
 .cloud-admin-profile :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
 .cloud-admin-profile .cloud-card, .cloud-admin-profile .cloud-account, .cloud-metrics li {
@@ -38,8 +51,13 @@
 }
 .cloud-metrics strong { display: block; font-size: 24px }
 .cloud-accounts { display: grid; gap: 8px; margin-bottom: 12px }
-.cloud-account-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px }
-.cloud-account-identity div { flex: 1 1 125px; min-width: 0 }
+.cloud-account-identity {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cloud-account-identity div { min-width: 0 }
 .cloud-account-identity h3, .cloud-account-identity p { margin: 0 }
 .cloud-admin-avatar, .cloud-account-menu summary { display: grid; place-items: center; width: 42px; border-radius: 50% }
 .cloud-admin-avatar { height: 42px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 750 }
@@ -83,6 +101,17 @@
   color: var(--text);
 }
 .cloud-admin-profile select { padding-inline-end: 16px }
+.cloud-admin-search { display: grid; position: relative }
+.cloud-admin-search input { width: 100%; padding-inline-start: 36px }
+.cloud-admin-search > svg {
+  position: absolute;
+  inset: 50% auto auto 12px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
 .cloud-admin-profile .cloud-qr { display: block; width: 180px; padding: 8px; background: #fff; border-radius: 8px }
 .cloud-admin-profile .cloud-totp-key { font-family: ui-monospace, monospace }
 .cloud-admin-profile #totpCode { display: block; margin: 6px 0 12px }
@@ -103,4 +132,10 @@ dialog.cloud-admin-profile .cloud-actions { justify-content: end; margin-top: 12
 @media (max-width: 560px) {
   .cloud-admin-profile .cloud-filters label { flex: 1 1 120px; min-width: 0 }
   .cloud-admin-profile .cloud-filters label:first-child { flex-basis: 100% }
+  .cloud-account-identity { grid-template-columns: 42px minmax(0, 1fr) auto }
+  .cloud-account-identity .cloud-admin-status { grid-column: 2; justify-self: start }
+  .cloud-account-identity .cloud-account-menu { grid-column: 3; grid-row: 1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-admin-profile :is(button, summary) { transition: none; transform: none }
 }

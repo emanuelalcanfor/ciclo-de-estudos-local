@@ -154,10 +154,13 @@ function mountStudyAdmin(root, model) {
     const overviewStatus = el('p', 'Carregando indicadores…', { role: 'status' });
     const filters = el('form', undefined, { class: 'cloud-filters', 'aria-label': 'Filtrar contas' });
     const search = el('input', undefined, { id: 'adminSearch', name: 'q', type: 'search', maxlength: '120' });
+    const searchBox = el('span', undefined, { class: 'cloud-admin-search' });
+    searchBox.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10 3a7 7 0 1 0 4.19 12.61l4.6 4.6a1 1 0 0 0 1.42-1.42l-4.6-4.6A7 7 0 0 0 10 3Zm-5 7a5 5 0 1 1 10 0 5 5 0 0 1-10 0Z" clip-rule="evenodd"/></svg>';
+    searchBox.append(search);
     const status = select('status', [['', 'Todas'], ...Object.entries(singular)]);
     const order = select('order', [['alphabetical', 'Nome A–Z'], ['newest', 'Mais recentes'], ['oldest', 'Mais antigas']]);
     const submit = el('button', 'Pesquisar', { type: 'submit', class: 'primary-btn' });
-    filters.append(labelled('Nome ou e-mail', search), labelled('Situação', status), labelled('Ordem', order), submit);
+    filters.append(labelled('Nome ou e-mail', searchBox), labelled('Situação', status), labelled('Ordem', order), submit);
     const list = el('div', undefined, { class: 'cloud-accounts', 'aria-live': 'polite' });
     const pages = el('nav', undefined, { class: 'cloud-actions', 'aria-label': 'Páginas de resultados' });
     const timeline = el('ol', undefined, { class: 'cloud-timeline' });

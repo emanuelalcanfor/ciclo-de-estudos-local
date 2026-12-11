@@ -29,10 +29,12 @@ test('administração integrada em três temas e nove paletas com dados sintéti
   });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/estudos?view=profile&tab=administracao');
   await expect(page.locator('[data-account-tab=administracao]')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Contas', exact: true }).click();
   await expect(page.getByText(account.email, { exact: true })).toBeVisible();
+  await page.mouse.move(0, 0);
 
   const palettes = await page.locator('[data-accent-theme-option]').evaluateAll(
     options => Array.from(new Set(options.map(option => option.dataset.accentThemeOption))),
@@ -47,13 +49,16 @@ test('administração integrada em três temas e nove paletas com dados sintéti
       const result = await new AxeBuilder({ page }).include('.cloud-admin-profile')
         .withTags(['wcag2a', 'wcag2aa']).analyze();
       expect(result.violations.map(violation => ({
-        id: violation.id, elements: violation.nodes.map(node => node.target),
+        id: violation.id, elements: violation.nodes.map(node => ({ target: node.target, detail: node.failureSummary })),
       })), `${theme} / ${palette}`).toEqual([]);
     }
     await page.screenshot({ path: info.outputPath(`admin-local-${theme}.png`) });
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const field = await page.locator('#adminSearch').boundingBox();
+  const icon = await page.locator('.cloud-admin-search > svg').boundingBox();
+  expect(Math.abs((field.y + field.height / 2) - (icon.y + icon.height / 2))).toBeLessThan(1);
   const opener = page.locator('.cloud-account-menu summary');
   await opener.focus();
   await page.keyboard.press('Enter');
