@@ -3,13 +3,29 @@ import { account, identity, sessionId } from './context.mjs';
 import { authInput, otp, RequestError, uuid, validated } from './contracts.ts';
 import { z } from 'zod';
 
-const sent = { message: 'Se o endereço puder receber a mensagem, enviaremos um link ou código por e-mail.' };
+const emailCooldown = 60;
+const sent = {
+  message: 'Se o endereço estiver apto a receber a mensagem, você poderá usar o link ou o código do e-mail.',
+  retryAfter: emailCooldown,
+};
+const invalidLink = '/?auth=link-expired';
+const hiddenDeliveryErrors = new Set(['user_not_found', 'user_already_exists', 'email_exists']);
 
 function authError(error, message) {
   if (!error) return;
   if (error.status === 429) throw new RequestError(429, 'Muitas tentativas. Aguarde e tente novamente.');
   if (error.status >= 500) throw new RequestError(503, 'Serviço de acesso temporariamente indisponível.');
   throw new RequestError(400, message);
+}
+
+function deliveryError(ctx, error) {
+  if (!error || hiddenDeliveryErrors.has(error.code)) return;
+  if (error.status === 429) {
+    const seconds = Number(error.message?.match(/after (\d+) seconds?/i)?.[1]) || 0;
+    const retryAfter = Math.max(emailCooldown, seconds, ctx.retryAfter());
+    throw new RequestError(429, 'O serviço limitou os envios. Aguarde antes de solicitar outra mensagem.', retryAfter);
+  }
+  throw new RequestError(503, 'O serviço de e-mail está indisponível agora. Tente novamente em alguns minutos.');
 }
 
 export async function authPost(ctx, request, action) {
@@ -28,24 +44,40 @@ export async function authPost(ctx, request, action) {
         ctx.clearSession();
         throw new RequestError(503, 'Cadastro temporariamente indisponível.');
       }
-      if (error && (error.status === 429 || error.status >= 500)) authError(error);
+      deliveryError(ctx, error);
+      return ctx.json(sent);
+    }
+    case 'resend': {
+      const { error } = await client.auth.resend({
+        type: 'signup', email: input.email, options: { emailRedirectTo: `${ctx.origin}/auth/callback` },
+      });
+      deliveryError(ctx, error);
       return ctx.json(sent);
     }
     case 'recover': {
+      if ((process.env.RECOVERY_COOKIE_SECRET?.length ?? 0) < 32) {
+        throw new RequestError(503, 'Recuperação temporariamente indisponível.');
+      }
       const { error } = await client.auth.resetPasswordForEmail(input.email, {
         redirectTo: `${ctx.origin}/auth/callback`,
       });
-      if (error && (error.status === 429 || error.status >= 500)) authError(error);
+      deliveryError(ctx, error);
       return ctx.json(sent);
     }
-    case 'confirm': {
+    case 'confirm':
+    case 'confirm-link': {
       // Check configuration before consuming a recovery code.
       if (input.type === 'recovery' && (process.env.RECOVERY_COOKIE_SECRET?.length ?? 0) < 32) {
         throw new RequestError(503, 'Recuperação temporariamente indisponível.');
       }
       ctx.remember(false);
-      const { error } = await client.auth.verifyOtp(input);
-      authError(error, 'Código inválido ou expirado.');
+      ctx.clearRecovery();
+      const { data, error } = await client.auth.verifyOtp(input);
+      authError(error, action === 'confirm' ? 'Código inválido, expirado ou já usado.' : 'Link inválido, expirado ou já usado.');
+      if (!data.session || !data.user?.email_confirmed_at) {
+        ctx.clearSession();
+        throw new RequestError(400, 'Não foi possível verificar o e-mail. Solicite outra mensagem.');
+      }
       if (input.type === 'recovery') {
         if (!ctx.recovery(await sessionId(client), true)) throw new RequestError(503, 'Recuperação indisponível.');
         return ctx.json({ next: '/?view=reset' });
@@ -56,7 +88,7 @@ export async function authPost(ctx, request, action) {
       ctx.remember(input.remember);
       ctx.clearRecovery();
       const { error } = await client.auth.signInWithPassword({ email: input.email, password: input.password });
-      authError(error, 'Credenciais inválidas ou e-mail ainda não confirmado.');
+      authError(error, 'E-mail ou senha inválidos. Confira os dados ou recupere sua senha.');
       return ctx.json({ next: '/acesso' });
     }
     case 'logout': {
@@ -105,13 +137,13 @@ export async function emailCallback(ctx, params) {
   const code = params.get('code');
   const flowId = params.get('sb_flow_id');
   if (!uuid.safeParse(code).success || (flowId !== null && !/^[a-f0-9]{32}$/.test(flowId))) {
-    return ctx.redirect('/?view=confirm');
+    return ctx.redirect(invalidLink);
   }
   ctx.remember(false);
   ctx.clearRecovery();
   const client = ctx.supabase();
   const result = await client.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
-  if (result.error || !result.data.user?.email_confirmed_at) return ctx.redirect('/?view=confirm');
+  if (result.error || !result.data.user?.email_confirmed_at) return ctx.redirect(invalidLink);
   if (result.data.redirectType === 'recovery') {
     if (ctx.recovery(await sessionId(client), true)) return ctx.redirect('/?view=reset');
     await client.auth.signOut({ scope: 'local' });

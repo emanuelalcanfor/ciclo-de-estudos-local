@@ -57,7 +57,10 @@ async function handle(request, method) {
       throw new RequestError(403, 'Origem da requisição não autorizada.');
     }
     if (method === 'GET' && ['/', '/index.html'].includes(path)) return html(ctx, 'login.html');
-    if (method === 'GET' && path === '/auth/callback') return await emailCallback(ctx, location.searchParams);
+    if (method === 'GET' && path === '/auth/callback') {
+      if (!location.search) return html(ctx, 'login.html');
+      return await emailCallback(ctx, location.searchParams);
+    }
     if (method === 'POST' && path.startsWith('/api/auth/')) return await authPost(ctx, request, path.slice(10));
     const routes = ['/estudos', '/estudos.html', '/acesso', '/admin', '/admin/mfa', '/api/access',
       '/api/bootstrap.js', '/api/study', '/api/study/revisions', '/api/admin', '/api/mfa/prepare', '/api/mfa/verify'];
@@ -151,7 +154,10 @@ async function handle(request, method) {
   } catch (error) {
     const status = error instanceof RequestError ? error.status : 503;
     const message = error instanceof RequestError ? error.message : 'Serviço temporariamente indisponível.';
-    if (path.startsWith('/api/')) return ctx.json({ message }, status);
+    if (path.startsWith('/api/')) {
+      const retryAfter = error instanceof RequestError ? error.retryAfter : undefined;
+      return ctx.json({ message, retryAfter }, status, retryAfter ? { 'Retry-After': String(retryAfter) } : {});
+    }
     return ctx.html(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Ciclo de Estudos</title><main><h1>${message}</h1><a href="/">Voltar à entrada</a></main></html>`, status);
   }
 }

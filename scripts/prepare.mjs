@@ -49,13 +49,14 @@ const baseLogin = entryScript
   .replace(/<div class="local-privacy">[^<]*<\/div>/g, '');
 
 const loginScript = await readFile('client/login.js', 'utf8');
+const loginCss = await readFile('client/login.css', 'utf8');
 const accountScript = await readFile('client/account.js', 'utf8');
 const adminScript = await readFile('client/admin.js', 'utf8');
 const shared = await readFile('client/request.js', 'utf8');
 const accountCss = await readFile('client/account.css', 'utf8');
 const syncCss = await readFile('client/study.css', 'utf8');
 const footer = '<footer class="public-footer">© 2026 Ciclo de Estudos · Planeje, estude, evolua.</footer>';
-const login = nonce(`${entryHead}</head><body><main id="app" class="stageBody"></main>${footer}
+const login = nonce(`${entryHead}<style>${loginCss}</style></head><body><main id="app" class="stageBody"></main>${footer}
 <script>${shared}\n${baseLogin}\n${loginScript}</script></body></html>`);
 
 function portal(script, content, rootClass = '') {

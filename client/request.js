@@ -9,6 +9,8 @@ async function requestJson(path, body) {
     }),
   });
   const data = await result.json().catch(() => ({}));
-  if (!result.ok) throw Object.assign(new Error(data.message || 'Serviço temporariamente indisponível.'), { status: result.status });
+  if (!result.ok) throw Object.assign(new Error(data.message || 'Serviço temporariamente indisponível.'), {
+    status: result.status, retryAfter: data.retryAfter,
+  });
   return data;
 }

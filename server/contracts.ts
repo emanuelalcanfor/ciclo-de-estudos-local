@@ -43,7 +43,9 @@ export const authInput = {
   login: z.strictObject({ email, password: password.min(1), remember: z.boolean() }),
   register: z.strictObject({ email, name: z.string().trim().min(2).max(80), password: newPassword }),
   recover: z.strictObject({ email }),
+  resend: z.strictObject({ email }),
   confirm: z.strictObject({ email, token: otp, type: z.enum(['signup', 'recovery']) }),
+  'confirm-link': z.strictObject({ token_hash: z.string().regex(/^(?:pkce_)?[a-f0-9]{64}$/), type: z.enum(['signup', 'recovery']) }),
   reset: z.strictObject({ password: newPassword }),
   change: z.strictObject({ old: password.min(1), password: newPassword }),
   logout: z.strictObject({}),
@@ -108,10 +110,12 @@ export async function readJson(request: Request, limit: number): Promise<unknown
 
 export class RequestError extends Error {
   readonly status: number;
+  readonly retryAfter?: number;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, retryAfter?: number) {
     super(message);
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 

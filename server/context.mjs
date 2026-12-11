@@ -24,6 +24,7 @@ export function context(request) {
   const recoveryCookie = secure ? '__Host-ciclo-recovery' : 'ciclo-recovery';
   const sessionCookie = secure ? '__Host-ciclo-session' : 'ciclo-session';
   let remember = request.cookies.get(preferenceCookie)?.value === '1';
+  let upstreamRetryAfter = 0;
   const queued = new Map();
   const cookieOptions = { httpOnly: true, sameSite: 'lax', secure, path: '/' };
   const nonce = randomBytes(18).toString('base64');
@@ -34,7 +35,15 @@ export function context(request) {
   function supabase() {
     if (!url || !key) throw new RequestError(503, 'Serviço de acesso indisponível.');
     return createServerClient(url, key, {
-      global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
+      global: { fetch: async (input, init) => {
+        const response = await fetch(input, { ...init, cache: 'no-store' });
+        if (response.status === 429) {
+          const value = response.headers.get('Retry-After');
+          upstreamRetryAfter = /^\d+$/.test(value ?? '') ? Number(value) :
+            Math.ceil((Date.parse(value ?? '') - Date.now()) / 1000) || 0;
+        }
+        return response;
+      } },
       cookieOptions: { ...cookieOptions, name: sessionCookie },
       cookies: {
         getAll() {
@@ -76,7 +85,10 @@ export function context(request) {
   return {
     origin, url, key, nonce, supabase, respond,
     hasSession: request.cookies.getAll().some(({ name }) => name === sessionCookie || /^\d+$/.test(name.slice(sessionCookie.length + 1)) && name.startsWith(sessionCookie + '.')),
-    json: (body, status) => respond(JSON.stringify(body), status, { 'Content-Type': 'application/json; charset=utf-8' }),
+    json: (body, status, headers = {}) => respond(JSON.stringify(body), status, {
+      'Content-Type': 'application/json; charset=utf-8', ...headers,
+    }),
+    retryAfter: () => upstreamRetryAfter,
     html: (body, status) => respond(body, status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': csp }),
     redirect: path => respond(null, 303, { Location: path }),
     remember(value) {

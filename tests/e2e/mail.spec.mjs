@@ -18,7 +18,8 @@ async function completeEmail(page, request, email, type) {
   }, { timeout: 15_000 }).toBe(expectedCount);
   const detail = await request.get(mailpit + '/api/v1/message/' + message.ID);
   const emailBody = await detail.json();
-  const link = emailBody.HTML.match(/href="([^"]+\/auth\/v1\/verify\?[^"]+)"/)?.[1]?.replaceAll('&amp;', '&');
+  const link = emailBody.HTML.match(/href="([^"]+(?:\/auth\/v1\/verify\?|\/auth\/callback#token_hash=)[^"]+)"/)?.[1]
+    ?.replaceAll('&amp;', '&');
   const code = emailBody.HTML.match(/<strong>(\d{6})<\/strong>/)?.[1];
   expect(Boolean(link || code), 'O e-mail de teste contém um meio de verificação').toBe(true);
   console.log(`Mailpit ${type}: link=${Boolean(link)} código=${Boolean(code)}`);
@@ -26,15 +27,21 @@ async function completeEmail(page, request, email, type) {
     await page.getByLabel('Código do e-mail').fill(code);
     await page.getByRole('button', { name: 'Verificar código' }).click();
   } else {
-    expect(new URL(link).searchParams.get('type')).toBe(type);
-    await page.goto(link);
+    const target = new URL(link);
+    if (target.hash) {
+      await page.goto(link);
+      await page.getByRole('button', { name: 'Continuar com o link' }).click();
+    } else {
+      expect(['email', type]).toContain(target.searchParams.get('type'));
+      await page.goto(link);
+    }
   }
 }
 
 test('cadastro, confirmação e recuperação com GoTrue e SMTP de teste', async ({ page, request }) => {
   for (const template of ['confirmation', 'recovery']) {
     const markup = await readFile(`supabase/templates/${template}.html`, 'utf8');
-    expect(markup).toContain('href="{{ .ConfirmationURL }}"');
+    expect(markup).toContain('token_hash={{ .TokenHash }}');
     expect(markup).toContain('<strong>{{ .Token }}</strong>');
   }
   const id = randomBytes(6).toString('hex');
@@ -49,11 +56,18 @@ test('cadastro, confirmação e recuperação com GoTrue e SMTP de teste', async
   const signup = page.waitForResponse(response => response.url().endsWith('/api/auth/register'));
   await page.locator('#localAuthForm button[type=submit]').click();
   expect((await signup).status()).toBe(200);
-  await expect(page.getByRole('heading', { name: 'Confirmar e-mail' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible();
+  await page.getByRole('button', { name: 'Inserir código de cadastro' }).click();
+  await expect(page.getByRole('button', { name: /Reenviar em/ })).toBeDisabled();
   await completeEmail(page, request, email, 'signup');
   await expect(page.getByRole('heading', { name: 'Acesso em análise' })).toBeVisible();
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
+  await page.locator('#demoEmail').fill(email);
+  await page.locator('#demoPassword').fill(updated);
+  await page.locator('#localAuthForm button[type=submit]').click();
+  await expect(page.getByText('E-mail ou senha inválidos.', { exact: false })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 
   await page.getByRole('button', { name: 'Esqueceu sua senha?' }).click();
   await page.locator('#demoEmail').fill(email);

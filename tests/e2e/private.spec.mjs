@@ -54,6 +54,29 @@ test('entrada, teclado, recuperação e acesso direto de visitante', async ({ pa
   expect((await request.post('/api/auth/logout', { data: {} })).status()).toBe(403);
 });
 
+test('link antigo, conexão e limite de reenvio mantêm opções de recuperação acessíveis', async ({ page }) => {
+  await page.goto('/auth/callback?error_code=otp_expired');
+  await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Link inválido, expirado ou já usado.');
+  await page.getByRole('button', { name: 'Confirmar e-mail' }).click();
+  await page.getByLabel('E-mail', { exact: true }).fill('piloto@example.test');
+  const resend = page.getByRole('button', { name: 'Reenviar e-mail' });
+  await page.route('**/api/auth/resend', route => route.abort('internetdisconnected'), { times: 1 });
+  await resend.click();
+  await expect(page.getByRole('alert')).toContainText('Falha de conexão');
+  let sends = 0;
+  await page.route('**/api/auth/resend', route => {
+    sends++;
+    return route.fulfill({ status: 429, json: { message: 'O serviço limitou os envios.', retryAfter: 83 } });
+  });
+  await resend.click();
+  await expect(page.getByRole('alert')).toContainText('O serviço limitou os envios.');
+  await expect(page.getByRole('button', { name: /Reenviar em 8[0-3] s/ })).toBeDisabled();
+  expect(sends).toBe(1);
+  await page.getByRole('button', { name: 'Voltar à entrada' }).click();
+  await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible();
+});
+
 test.describe('Supabase real de homologação', () => {
   test.skip(!password, 'Requer as contas sintéticas e a senha de homologação.');
 
