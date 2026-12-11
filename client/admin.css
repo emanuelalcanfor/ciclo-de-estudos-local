@@ -102,13 +102,15 @@ html:is([data-theme="dark"], [data-theme="black"]):is([data-accent-theme="red"],
 }
 .cloud-admin-profile select { padding-inline-end: 16px }
 .cloud-admin-search { display: grid; position: relative }
+.cloud-admin-search > :is(input, svg) { grid-area: 1 / 1 }
 .cloud-admin-search input { width: 100%; padding-inline-start: 36px }
 .cloud-admin-search > svg {
-  position: absolute;
-  inset: 50% auto auto 12px;
+  align-self: center;
+  justify-self: start;
   width: 16px;
   height: 16px;
-  transform: translateY(-50%);
+  margin-inline-start: 12px;
+  z-index: 1;
   color: var(--muted);
   pointer-events: none;
 }

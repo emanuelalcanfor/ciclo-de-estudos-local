@@ -56,9 +56,13 @@ test('administração integrada em três temas e nove paletas com dados sintéti
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  const field = await page.locator('#adminSearch').boundingBox();
-  const icon = await page.locator('.cloud-admin-search > svg').boundingBox();
-  expect(Math.abs((field.y + field.height / 2) - (icon.y + icon.height / 2))).toBeLessThan(1);
+  await expect.poll(() => page.locator('.cloud-admin-search').evaluate(box => {
+    const center = element => {
+      const rect = element.getBoundingClientRect();
+      return rect.y + rect.height / 2;
+    };
+    return Math.abs(center(box.querySelector('input')) - center(box.querySelector('svg')));
+  })).toBeLessThan(1);
   const opener = page.locator('.cloud-account-menu summary');
   await opener.focus();
   await page.keyboard.press('Enter');

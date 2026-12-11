@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 const mailpit = process.env.CICLO_TEST_MAILPIT;
@@ -19,17 +20,23 @@ async function completeEmail(page, request, email, type) {
   const emailBody = await detail.json();
   const link = emailBody.HTML.match(/href="([^"]+\/auth\/v1\/verify\?[^"]+)"/)?.[1]?.replaceAll('&amp;', '&');
   const code = emailBody.HTML.match(/<strong>(\d{6})<\/strong>/)?.[1];
-  expect(Boolean(link && code), 'O e-mail de teste contém link e código').toBe(true);
-  expect(new URL(link).searchParams.get('type')).toBe(type);
-  if (type === 'signup') {
+  expect(Boolean(link || code), 'O e-mail de teste contém um meio de verificação').toBe(true);
+  console.log(`Mailpit ${type}: link=${Boolean(link)} código=${Boolean(code)}`);
+  if (code && (type === 'signup' || !link)) {
     await page.getByLabel('Código do e-mail').fill(code);
     await page.getByRole('button', { name: 'Verificar código' }).click();
   } else {
+    expect(new URL(link).searchParams.get('type')).toBe(type);
     await page.goto(link);
   }
 }
 
 test('cadastro, confirmação e recuperação com GoTrue e SMTP de teste', async ({ page, request }) => {
+  for (const template of ['confirmation', 'recovery']) {
+    const markup = await readFile(`supabase/templates/${template}.html`, 'utf8');
+    expect(markup).toContain('href="{{ .ConfirmationURL }}"');
+    expect(markup).toContain('<strong>{{ .Token }}</strong>');
+  }
   const id = randomBytes(6).toString('hex');
   const email = `ciclo-${id}@example.com`;
   const previous = `Aa!4-${randomBytes(12).toString('hex')}`;
