@@ -115,6 +115,9 @@ test.describe('Supabase real de homologação', () => {
     await page.screenshot({ path: info.outputPath('painel-celular.png') });
     expect((await page.request.get('/admin')).status()).toBe(403);
     expect((await page.request.get('/api/admin')).status()).toBe(403);
+    await page.goto('/estudos?view=profile&tab=administracao');
+    await expect(page.locator('#profileView')).toBeVisible();
+    await expect(page.locator('[data-account-tab=administracao]')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
@@ -139,6 +142,33 @@ test.describe('Supabase real de homologação', () => {
     const download = page.waitForEvent('download');
     await page.locator('#exportBtn').click();
     expect((await download).suggestedFilename()).toMatch(/^backup-ciclo-de-estudos/);
+  });
+
+  test('sincronização reenvia a mesma alteração após interrupção de rede', async ({ page }) => {
+    await login(page, 'alpha');
+    await expect(page).toHaveURL(area);
+    await step(page, 'settings');
+    let mutation;
+    const studyEndpoint = /\/api\/study$/;
+    await page.route(studyEndpoint, async route => {
+      mutation = route.request().postDataJSON().mutation;
+      await route.abort('internetdisconnected');
+    });
+    const subject = 'Reconexão ' + Date.now();
+    await page.locator('#newSubjectName').fill(subject);
+    await page.locator('#addSubjectForm button[type=submit]').click();
+    await expect(page.locator('.cloud-sync [role=status]')).toContainText('Sincronização pendente');
+    expect(mutation).toBeTruthy();
+    await page.unroute(studyEndpoint);
+    const outgoing = page.waitForRequest(request => studyEndpoint.test(request.url()) && request.method() === 'POST');
+    const saved = page.waitForResponse(response => studyEndpoint.test(response.url()) && response.ok());
+    await page.getByRole('button', { name: 'Tentar novamente' }).click();
+    expect((await outgoing).postDataJSON().mutation).toBe(mutation);
+    await saved;
+    await expect(page.locator('.cloud-sync [role=status]')).toContainText('Alterações sincronizadas');
+    await page.reload();
+    await step(page, 'settings');
+    await expect(page.locator('.subject-row-name').filter({ hasText: subject })).toHaveCount(1);
   });
 
   test('plano, calendário e flashcards confirmam alterações no banco', async ({ page }) => {
@@ -295,7 +325,7 @@ test.describe('Supabase real de homologação', () => {
         await login(page, 'admin');
         await expect(page).toHaveURL(area);
         await page.goto('/admin');
-        await expect(page).toHaveURL(/\/admin\/mfa$/);
+        await expect(page).toHaveURL(/\/estudos\?view=profile&tab=administracao$/);
         expect((await page.request.get('/api/admin')).status()).toBe(403);
         await page.getByRole('button', { name: 'Abrir autenticação' }).click();
         const code = page.getByLabel('Código do autenticador');
@@ -303,7 +333,8 @@ test.describe('Supabase real de homologação', () => {
         const secret = process.env.CICLO_TEST_TOTP || await page.locator('.cloud-totp-key').textContent({ timeout: 5000 });
         await code.fill(token(secret.trim()));
         await page.getByRole('button', { name: 'Verificar código' }).click();
-        await expect(page).toHaveURL(/\/admin$/);
+        await expect(page.getByRole('button', { name: 'Contas', exact: true })).toBeVisible();
+        await page.getByRole('button', { name: 'Contas', exact: true }).click();
         await expect(page.getByRole('heading', { name: 'Contas' })).toBeVisible();
         await expect(page.getByText(alias('beta'), { exact: true })).toBeVisible();
         for (const theme of ['light', 'dark', 'black']) {
@@ -316,9 +347,10 @@ test.describe('Supabase real de homologação', () => {
             await saved;
           }
           await page.goto('/admin');
-          await expect(page.locator('body')).toHaveAttribute('data-cloud-theme', theme);
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+          await page.getByRole('button', { name: 'Contas', exact: true }).click();
           await expect(page.getByText(alias('beta'), { exact: true })).toBeVisible();
-          const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+          const results = await new AxeBuilder({ page }).include('.cloud-admin-profile').withTags(['wcag2a', 'wcag2aa']).analyze();
           expect(results.violations.map(violation => ({ id: violation.id, elements: violation.nodes.map(node => node.target) }))).toEqual([]);
           await page.screenshot({ path: info.outputPath(`admin-${theme}.png`) });
         }
@@ -347,16 +379,38 @@ test.describe('Supabase real de homologação', () => {
         await search.fill('');
         await page.getByRole('button', { name: 'Pesquisar' }).click();
         const row = page.locator('article').filter({ hasText: alias('beta') });
-        await row.getByRole('button', { name: 'Revogar' }).click();
+        await row.locator('summary').focus();
+        await page.keyboard.press('Enter');
+        await expect(row.getByRole('button', { name: 'Suspender', exact: true })).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(row.locator('summary')).toBeFocused();
+        await row.locator('summary').click();
+        await row.getByRole('button', { name: 'Suspender', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Suspender', exact: true }).click();
+        await expect(row.locator('[data-status=suspended]')).toBeVisible();
+        expect((await student.request.get('/api/bootstrap.js')).status()).toBe(403);
+        await login(student, 'beta');
+        await expect(student.getByRole('heading', { name: 'Acesso suspenso' })).toBeVisible();
+        await row.locator('summary').click();
+        await row.getByRole('button', { name: 'Reativar', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Reativar', exact: true }).click();
+        await expect(row.locator('[data-status=approved]')).toBeVisible();
+        await login(student, 'beta');
+        await expect(student).toHaveURL(area);
+        await login(parallel, 'beta');
+        await expect(parallel).toHaveURL(area);
+        await row.locator('summary').click();
+        await row.getByRole('button', { name: 'Revogar', exact: true }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Revogar' }).click();
-        await expect(row.getByRole('button', { name: 'Restaurar acesso' })).toBeVisible();
+        await expect(row.locator('[data-status=revoked]')).toBeVisible();
         expect((await student.request.get('/api/bootstrap.js')).status()).toBe(403);
         expect((await parallel.request.get('/api/bootstrap.js')).status()).toBe(403);
         await login(student, 'beta');
         await expect(student.getByRole('heading', { name: 'Acesso revogado' })).toBeVisible();
+        await row.locator('summary').click();
         await row.getByRole('button', { name: 'Restaurar acesso' }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Restaurar acesso' }).click();
-        await expect(row.getByRole('button', { name: 'Revogar' })).toBeVisible();
+        await expect(row.locator('[data-status=approved]')).toBeVisible();
         await login(student, 'beta');
         await expect(student).toHaveURL(area);
       } finally {

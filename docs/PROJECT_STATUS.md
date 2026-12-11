@@ -25,3 +25,10 @@ Conta criada pelo módulo local em perfil isolado. Tema e sessão persistiram ap
 - O proprietário escolheu um Gmail dedicado para o piloto. As credenciais devem ser inseridas pelo titular diretamente no Supabase de homologação. Consulte [SMTP](smtp-publicacao.md).
 - A auditoria de publicação registrou os avisos dos dois projetos, os grants efetivos e as fronteiras de acesso. Consulte [Auditoria](auditoria-publicacao.md).
 - Continuam pendentes a entrega SMTP externa, a ativação do administrador de produção, o destino e agendamento de backups operacionais, os cenários da matriz ainda sem evidência e a autorização final de publicação.
+
+## Homologação de 11/12/2026
+
+- A Administração passou para uma aba do perfil, com AAL2 nas operações, pesquisa alfabética, histórico e suspensão, revogação de sessões e exclusão protegida. As duas novas migrações foram aplicadas à homologação.
+- O proprietário confirmou o endereço principal. O administrador sintético foi revogado com registro na trilha e o endereço do titular tornou-se o único administrador da homologação. A definição da senha e o TOTP dependem da participação do titular.
+- O Gmail dedicado entregou mensagens de confirmação e recuperação. O titular relatou ausência de código nas mensagens anteriores. Os modelos com código e link foram salvos novamente e o painel confirmou a atualização.
+- O agendamento de backup para Windows passou pela simulação e pela validação de destino de conexão. A ativação depende do cofre e da estação ou runner. Consulte a [matriz](matriz-homologacao.md) para distinguir evidências e verificações pendentes.

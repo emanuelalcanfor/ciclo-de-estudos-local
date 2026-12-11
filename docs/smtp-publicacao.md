@@ -13,7 +13,7 @@ MailerSend também oferece relay SMTP. Antes de adotá-lo, confirme elegibilidad
 1. Use um subdomínio de envio sob controle do proprietário. Cadastre-o no Resend e aplique no DNS os registros indicados pelo provedor até que o domínio apareça como verificado.
 2. Gere chaves de envio distintas. Em cada projeto Supabase privado, abra **Authentication → Emails → SMTP Settings**. Use `smtp.resend.com`, porta `587`, usuário `resend`, a chave daquele ambiente como senha e um remetente no domínio verificado. Guarde a chave diretamente no Supabase.
 3. Desative rastreamento de links nas mensagens transacionais de autenticação. Confira o **Site URL** e o callback exato `/auth/callback`. Faça o primeiro piloto na homologação, com caixas sob controle do proprietário.
-4. Instale os templates versionados se a confirmação por código for a modalidade escolhida. Na modalidade por link, mantenha o retorno PKCE e abra o link no mesmo navegador que iniciou a solicitação.
+4. Instale os modelos versionados de confirmação e recuperação. Eles incluem link e código. Abra o link no mesmo navegador que iniciou a solicitação no aplicativo ou digite o código na tela correspondente.
 5. Registre entrega, pasta de destino, renderização, retorno ao ambiente correto, uso único, expiração e resposta após falha. Teste cadastro, confirmação, recuperação e login com a senha nova. Registre somente assunto, horários, provedor e resultados. Exclua códigos e URLs completas das evidências.
 
 ## Ativação do administrador
@@ -22,4 +22,4 @@ Após validar SMTP, prepare uma janela controlada com Deployment Protection para
 
 ## Piloto sem domínio próprio
 
-O proprietário escolheu testar com um Gmail dedicado. O próprio titular habilita a verificação em duas etapas e insere a senha de app diretamente em **Authentication → Emails → SMTP Settings**, no Supabase de homologação. Use `smtp.gmail.com`, porta `587`, e o endereço dedicado como usuário e remetente. A disponibilidade depende das configurações da conta Google. Valide entrega e falhas com caixa externa antes de considerar o mesmo provedor para produção. [Servidor SMTP do Gmail](https://support.google.com/a/answer/176600) · [Senhas de app do Google](https://support.google.com/accounts/answer/185833)
+O proprietário configurou um Gmail dedicado no Supabase de homologação com verificação em duas etapas e senha de app. A interface de homologação mostrava a porta `465` no piloto. O titular confirmou o recebimento da primeira mensagem de cadastro, enviada com o modelo anterior. O modelo anterior não incluía código. Os modelos de confirmação e recuperação em português foram instalados na homologação e conferidos após recarregar o painel. A validação com código e a redefinição completa precisam de confirmação do titular. [Servidor SMTP do Gmail](https://support.google.com/a/answer/176600) · [Senhas de app do Google](https://support.google.com/accounts/answer/185833)

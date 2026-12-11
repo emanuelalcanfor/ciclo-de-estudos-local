@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const access = z.enum(['pending', 'approved', 'rejected', 'revoked']);
+export const access = z.enum(['pending', 'approved', 'rejected', 'revoked', 'suspended']);
 export const email = z.string().trim().max(160).email().transform(value => value.toLowerCase());
 export const password = z.string().max(256);
 export const newPassword = password.min(12).regex(/[a-z]/).regex(/[A-Z]/).regex(/[0-9]/)
@@ -49,14 +49,20 @@ export const authInput = {
   logout: z.strictObject({}),
 };
 
-export const adminInput = z.strictObject({
+const adminDecision = z.strictObject({
   user: uuid, expected: access, status: access, reason: z.string().trim().max(500).optional(),
 });
+const adminOperation = z.strictObject({
+  user: uuid, expected: access, reason: z.string().trim().max(500).optional(),
+  action: z.enum(['revoke_sessions', 'delete_account']),
+  confirmation: z.string().max(160).optional(),
+});
+export const adminInput = z.union([adminDecision, adminOperation]);
 
 export const adminQuery = z.object({
   q: z.string().trim().max(120).catch(''),
   status: access.optional().catch(undefined),
-  order: z.enum(['newest', 'oldest']).catch('newest'),
+  order: z.enum(['alphabetical', 'newest', 'oldest']).catch('alphabetical'),
   offset: z.coerce.number().int().min(0).max(100000).catch(0),
 });
 

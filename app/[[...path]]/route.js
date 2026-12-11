@@ -35,6 +35,7 @@ function adminRequired(info) {
 function dataError(error) {
   if (!error) return;
   if (error.code === '42501') throw new RequestError(403, 'Permissão insuficiente.');
+  if (error.code === 'PT422') throw new RequestError(422, 'Confirme um código recente do autenticador e tente novamente.');
   if (error.code === 'PT409') throw new RequestError(409, 'Os dados mudaram em outra sessão.');
   if (error.code === '22023' || error.code === '23514') throw new RequestError(400, 'Os dados ou a operação são inválidos.');
   throw new RequestError(503, 'Não foi possível consultar ou atualizar os dados.');
@@ -82,10 +83,7 @@ async function handle(request, method) {
         if (info.status !== 'approved' || !info.admin) {
           return html(ctx, 'account.html', { status: 'forbidden' }, 403);
         }
-        if (path === '/admin' && !info.mfa) return ctx.redirect('/admin/mfa');
-        if (path === '/admin/mfa' && info.mfa) return ctx.redirect('/admin');
-        const study = await document(client, user.id);
-        return html(ctx, 'admin.html', { mfa: info.mfa, theme: study.body.preferences.theme });
+        return ctx.redirect('/estudos?view=profile&tab=administracao');
       }
       if (path === '/api/access') return ctx.json({ id: info ? user.id : null, status: info?.status ?? null });
       if (path === '/api/bootstrap.js') {
@@ -96,7 +94,8 @@ async function handle(request, method) {
         const bootstrap = await template('study-bootstrap.js');
         return ctx.respond(`(() => { const initial = ${scriptJson({
           user: { id: user.id, email: user.email, name: info.name },
-          admin: info.admin,
+          admin: remainingAccess.admin,
+          mfa: remainingAccess.mfa,
           ...study,
         })};\n${bootstrap}\n})();`, 200, { 'Content-Type': 'text/javascript; charset=utf-8' });
       }
@@ -116,7 +115,9 @@ async function handle(request, method) {
         adminRequired(info);
         const query = adminQuery.parse(Object.fromEntries(location.searchParams));
         const { data, error } = await client.rpc('study_admin_list', {
-          p_query: query.q, p_status: query.status ?? null, p_oldest: query.order === 'oldest', p_offset: query.offset,
+          p_query: query.q, p_status: query.status ?? null,
+          p_oldest: query.order === 'alphabetical' ? null : query.order === 'oldest',
+          p_offset: query.offset,
         });
         dataError(error);
         return ctx.json(data);
@@ -137,9 +138,10 @@ async function handle(request, method) {
       if (path === '/api/admin') {
         adminRequired(info);
         const input = await validated(request, adminInput);
-        const { error } = await client.rpc('study_admin_decide', {
-          p_user: input.user, p_expected: input.expected, p_status: input.status, p_reason: input.reason ?? null,
-        });
+        const target = { p_user: input.user, p_expected: input.expected, p_reason: input.reason ?? null };
+        const { error } = 'action' in input ? await client.rpc('study_admin_account_action', {
+          ...target, p_action: input.action, p_confirmation: input.confirmation ?? null,
+        }) : await client.rpc('study_admin_decide', { ...target, p_status: input.status });
         dataError(error);
         return ctx.json({ updated: true });
       }

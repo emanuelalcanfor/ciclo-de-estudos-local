@@ -1,0 +1,106 @@
+.cloud-admin-profile {
+  min-width: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.cloud-admin-profile h2, .cloud-admin-profile h3 { margin: 0 0 10px }
+.cloud-admin-profile p { margin-block: 0 10px }
+.cloud-admin-profile .cloud-admin-feedback:empty { display: none }
+.cloud-admin-nav, .cloud-admin-profile .cloud-actions, .cloud-admin-profile .cloud-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.cloud-admin-nav, .cloud-admin-profile .cloud-filters { margin-bottom: 14px }
+.cloud-admin-profile button, .cloud-account-menu summary { min-height: 42px }
+.cloud-admin-profile .primary-btn,
+.cloud-admin-profile .primary-btn:hover:not(:disabled),
+.cloud-admin-nav [aria-pressed="true"],
+.cloud-admin-nav [aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--accent-button, var(--accent));
+  color: var(--accent-on, #fff);
+}
+.cloud-admin-profile :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+.cloud-admin-profile .cloud-card, .cloud-admin-profile .cloud-account, .cloud-metrics li {
+  padding: clamp(12px, 3vw, 20px);
+  background: var(--surface);
+  border-radius: 12px;
+}
+.cloud-admin-profile .cloud-account, .cloud-metrics li { background: var(--surface-soft) }
+.cloud-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cloud-metrics strong { display: block; font-size: 24px }
+.cloud-accounts { display: grid; gap: 8px; margin-bottom: 12px }
+.cloud-account-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px }
+.cloud-account-identity div { flex: 1 1 125px; min-width: 0 }
+.cloud-account-identity h3, .cloud-account-identity p { margin: 0 }
+.cloud-admin-avatar, .cloud-account-menu summary { display: grid; place-items: center; width: 42px; border-radius: 50% }
+.cloud-admin-avatar { height: 42px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 750 }
+.cloud-admin-status { padding: 3px 8px; border-radius: 999px; background: var(--surface); font-size: .82rem }
+.cloud-admin-status[data-status="approved"] { color: var(--accent-strong); background: var(--accent-soft) }
+.cloud-admin-status[data-status="pending"] { font-weight: 700 }
+.cloud-admin-status:is([data-status="rejected"], [data-status="revoked"]) { font-weight: 650 }
+.cloud-admin-profile dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+  gap: 8px;
+  margin-bottom: 0;
+}
+.cloud-admin-profile dt { color: var(--text); font-size: .82rem }
+.cloud-admin-profile dd { margin: 0 }
+.cloud-account-menu { position: relative }
+.cloud-account-menu summary { cursor: pointer; list-style: none; background: var(--surface); color: var(--text) }
+.cloud-account-menu summary::-webkit-details-marker { display: none }
+.cloud-account-menu svg { width: 20px; height: 20px }
+.cloud-account-menu .cloud-actions {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: min(220px, 75vw);
+  display: grid;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.cloud-admin-profile label { display: grid; gap: 4px; font-size: .84rem; font-weight: 650 }
+.cloud-admin-profile :is(input, select, textarea) {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.cloud-admin-profile select { padding-inline-end: 16px }
+.cloud-admin-profile .cloud-qr { display: block; width: 180px; padding: 8px; background: #fff; border-radius: 8px }
+.cloud-admin-profile .cloud-totp-key { font-family: ui-monospace, monospace }
+.cloud-admin-profile #totpCode { display: block; margin: 6px 0 12px }
+.cloud-admin-profile .cloud-timeline { padding-inline-start: 20px }
+.cloud-admin-profile .cloud-timeline li + li { margin-top: 8px }
+dialog.cloud-admin-profile {
+  width: min(450px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+dialog.cloud-admin-profile::backdrop { background: #091323a0 }
+dialog.cloud-admin-profile label + label { margin-top: 8px }
+dialog.cloud-admin-profile .cloud-actions { justify-content: end; margin-top: 12px }
+@media (max-width: 560px) {
+  .cloud-admin-profile .cloud-filters label { flex: 1 1 120px; min-width: 0 }
+  .cloud-admin-profile .cloud-filters label:first-child { flex-basis: 100% }
+}

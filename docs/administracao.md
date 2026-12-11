@@ -9,11 +9,21 @@
    select study_private.bootstrap_admin('EMAIL-DA-CONTA-CONFIRMADA');
    ```
 
-3. Entre novamente, abra Perfil e selecione Administração. Em `/admin/mfa`, cadastre o autenticador com QR ou chave, e valide um código.
+3. Entre novamente, abra **Perfil → Administração** e cadastre o autenticador com o QR ou a chave exibida. Valide um código para abrir o painel.
 4. Conserve a recuperação do autenticador em local controlado pelo administrador. Em caso de perda, a recuperação do acesso exige intervenção do proprietário do projeto no Supabase após validação da identidade.
 
 ## Gestão de acessos
 
-Abra `/admin`. Pesquise a conta, filtre pelo estado e confira a data de confirmação. A aprovação exige e-mail confirmado. Autorize ou recuse solicitações, revogue uma conta autorizada ou restaure uma conta recusada/revogada. Confirme a ação e informe um motivo curto quando necessário. A página atualiza a lista e a trilha após o registro. A revogação exige novo login após restauração.
+Em **Perfil → Administração**, abra **Solicitações** para revisar pendências ou **Contas** para pesquisar e filtrar todas as contas. A aprovação exige e-mail confirmado. O histórico e a segurança administrativa têm seções próprias. As rotas antigas redirecionam administradores ao perfil.
+
+| Operação | Efeito |
+| --- | --- |
+| Suspender | Bloqueia o acesso, encerra as sessões e preserva os estudos. |
+| Reativar | Restaura a autorização de uma conta suspensa. Exige novo login. |
+| Revogar acesso | Retira a autorização e encerra as sessões. Preserva os estudos. |
+| Revogar sessões | Encerra as sessões e preserva a situação da conta. |
+| Excluir conta | Disponível para contas revogadas. Exige digitar o e-mail da conta e verificar um código atual do autenticador. Remove a conta e seus estudos. Preserva a trilha administrativa. |
+
+O indicador de atividade conta contas autorizadas com login nos últimos sete dias. O número de sessões válidas reflete as sessões registradas e ainda não expiradas no banco. O painel não indica presença online.
 
 A trilha contém dados necessários à gestão. Evite incluir informações pessoais no campo de motivo. A revogação impede novos acessos, mas não recolhe arquivos ou informações já entregues ao titular.

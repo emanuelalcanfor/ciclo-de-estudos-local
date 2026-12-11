@@ -36,3 +36,14 @@ test('limite de corpo funciona sem Content-Length e conta os bytes UTF-8', async
   const request = new Request('http://localhost', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '"ç"' });
   await assert.rejects(readJson(request, 3), { status: 413 });
 });
+
+test('um backup quase no limite é lido e um byte a mais é recusado', async () => {
+  const { maxBodyBytes } = await import('../server/contracts.ts');
+  const request = extra => new Request('http://localhost', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{"value":"' + 'a'.repeat(maxBodyBytes - 12 + extra) + '"}',
+  });
+  assert.equal((await readJson(request(0), maxBodyBytes)).value.length, maxBodyBytes - 12);
+  await assert.rejects(readJson(request(1), maxBodyBytes), { status: 413 });
+});

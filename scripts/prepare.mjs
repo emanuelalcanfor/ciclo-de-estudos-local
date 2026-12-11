@@ -68,7 +68,6 @@ function portal(script, content, rootClass = '') {
 }
 
 const account = portal(accountScript, '<section class="cloud-card" aria-labelledby="statusHeading"><h1 id="statusHeading">Seu acesso</h1><p id="statusCopy"></p></section>');
-const admin = portal(adminScript, '<section id="adminContent" aria-labelledby="adminHeading"><h1 id="adminHeading">Administração</h1></section>', 'cloud-admin');
 
 let study = splitImages(studies);
 study = required(study, /<script id="ciclo-local-auth">[\s\S]*?<\/script>/,
@@ -94,7 +93,7 @@ study = required(study, 'const exportedContent = JSON.stringify(state, null, 2);
   'const exportedContent = JSON.stringify(window.CicloLocal.portableBackup(state), null, 2);');
 study = required(study, "          undoSnapshot = null; redoSnapshot = null; undoLabel = ''; redoLabel = '';\n          if (previousLock)",
   "          window.CicloLocal.restorePreferences(parsed.cicloCloudPreferences);\n          undoSnapshot = null; redoSnapshot = null; undoLabel = ''; redoLabel = '';\n          if (previousLock)");
-study = required(study, '</head>', `<style>${syncCss}</style></head>`);
+study = required(study, '</head>', `<style>${syncCss}\n${await readFile('client/admin.css', 'utf8')}</style></head>`);
 study = nonce(study);
 
 await Promise.all([mkdir('.generated', { recursive: true }), mkdir('public/ciclo-assets', { recursive: true })]);
@@ -102,8 +101,7 @@ await Promise.all([
   writeFile('.generated/login.html', login),
   writeFile('.generated/study.html', study),
   writeFile('.generated/account.html', account),
-  writeFile('.generated/admin.html', admin),
-  writeFile('.generated/study-bootstrap.js', shared + '\n' + await readFile('client/study.js', 'utf8')),
+  writeFile('.generated/study-bootstrap.js', [shared, adminScript, await readFile('client/study.js', 'utf8')].join('\n')),
   ...[...assets].map(([name, bytes]) => writeFile('public/ciclo-assets/' + name, bytes)),
 ]);
 console.log(`Interface pronta. ${assets.size} imagens reaproveitadas, documento de estudos com ${Buffer.byteLength(study)} bytes.`);

@@ -36,10 +36,10 @@ test('migrações PostgreSQL mantêm isolamento, revisão e revogação', async 
     await db.query('insert into auth.refresh_tokens values($1)', [sessions[index]]);
   }
   await db.query('select study_private.bootstrap_admin($1)', ['account-0@example.test']);
-  async function authenticated(index, aal = 'aal1', session = sessions[index]) {
+  async function authenticated(index, aal = 'aal1', session = sessions[index], amr = []) {
     await db.exec('reset role; set role authenticated');
     await db.query("select set_config('request.jwt.claims', $1, false)",
-      [JSON.stringify({ sub: ids[index], session_id: session, aal })]);
+      [JSON.stringify({ sub: ids[index], session_id: session, aal, amr })]);
   }
   const save = (revision, mutation, body = document) =>
     db.query('select public.study_save($1,$2,$3::jsonb) as revision', [revision, mutation, JSON.stringify(body)]);
@@ -101,5 +101,36 @@ test('migrações PostgreSQL mantêm isolamento, revisão e revogação', async 
     await db.query('insert into auth.sessions(id,user_id) values($1,$2)', [fresh, alpha]);
     await authenticated(1, 'aal1', fresh);
     assert.equal((await db.query('select revision from public.study_documents')).rows[0].revision, 2);
+  });
+
+  await t.test('suspensão, encerramento de sessões e exclusão têm efeitos e auditoria próprios', async () => {
+    const operation = (user, previous, action, confirmation = null) =>
+      db.query('select public.study_admin_account_action($1,$2,$3,$4,null)', [user, previous, action, confirmation]);
+    await authenticated(0);
+    await assert.rejects(operation(beta, 'approved', 'revoke_sessions'), { code: '42501' });
+    await authenticated(0, 'aal2');
+    await assert.rejects(operation(admin, 'approved', 'revoke_sessions'), { code: '42501' });
+    await decide(beta, 'approved', 'suspended');
+    await authenticated(2);
+    await assert.rejects(save(0, mutation), { code: '42501' });
+    await authenticated(0, 'aal2');
+    await assert.rejects(operation(beta, 'approved', 'revoke_sessions'), { code: 'PT409' });
+    await decide(beta, 'suspended', 'approved');
+    const newSession = '30000000-0000-4000-8000-000000000003';
+    await db.exec('reset role');
+    await db.query('insert into auth.sessions(id,user_id) values($1,$2)', [newSession, beta]);
+    await authenticated(0, 'aal2');
+    await operation(beta, 'approved', 'revoke_sessions');
+    await authenticated(2, 'aal1', newSession);
+    await assert.rejects(save(0, mutation), { code: '42501' });
+    await authenticated(0, 'aal2');
+    await decide(beta, 'approved', 'revoked');
+    await assert.rejects(operation(beta, 'revoked', 'delete_account', 'wrong@example.test'), { code: '22023' });
+    await assert.rejects(operation(beta, 'revoked', 'delete_account', 'account-2@example.test'), { code: 'PT422' });
+    await authenticated(0, 'aal2', sessions[0], [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) }]);
+    await operation(beta, 'revoked', 'delete_account', 'account-2@example.test');
+    const { rows: [{ page }] } = await db.query('select public.study_admin_list(null,null,null,0) as page');
+    assert.ok(!page.accounts.some(account => account.user_id === beta));
+    assert.deepEqual(page.history.slice(0, 3).map(item => item.operation), ['delete_account', 'decision', 'revoke_sessions']);
   });
 });

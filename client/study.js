@@ -277,12 +277,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const security = document.querySelector('#localPasswordForm');
   if (security) security.after(syncButton('Versões anteriores', openVersions));
-  if (security && initial.admin) {
-    const link = document.createElement('a');
-    link.href = '/admin';
-    link.className = 'secondary-btn';
-    link.textContent = 'Administração';
-    security.after(link);
+  if (initial.admin) {
+    const profile = document.querySelector('#profileView');
+    const tabs = profile?.querySelector('.account-tabs');
+    if (tabs) {
+      const adminTab = document.createElement('button');
+      adminTab.type = 'button';
+      adminTab.dataset.accountTab = 'administracao';
+      adminTab.setAttribute('aria-pressed', 'false');
+      adminTab.textContent = 'Administração';
+      const adminPane = document.createElement('div');
+      adminPane.dataset.accountPane = 'administracao';
+      adminPane.className = 'cloud-admin-profile';
+      adminPane.hidden = true;
+      tabs.append(adminTab);
+      profile.querySelector('[data-account-pane="seguranca"]').after(adminPane);
+      adminTab.addEventListener('click', () => mountStudyAdmin(adminPane, initial), { once: true });
+      const query = new URLSearchParams(location.search);
+      if (query.get('view') === 'profile' && query.get('tab') === 'administracao') {
+        window.addEventListener('load', () => adminTab.click(), { once: true });
+      }
+    }
   }
   const icons = [
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3-6 10-6 10 6 10 6-3 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>',

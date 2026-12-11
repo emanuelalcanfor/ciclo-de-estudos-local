@@ -23,6 +23,30 @@ node scripts/backup-db.mjs
 
 O script transmite a saída de `pg_dump` ao `age` e cria o arquivo criptografado e o manifesto SHA-256. Compare o hash com `Get-FileHash -Algorithm SHA256`. Use o mesmo comando antes de promover; configure execução diária em uma estação ou runner que permaneça disponível. Configure a expiração de 30 dias no cofre. O script não remove arquivos de retenção nem publica arquivos automaticamente.
 
+## Agendamento no Windows
+
+Guarde um JSON de configuração fora do repositório. Restrinja os arquivos libpq à conta do Windows que executa o backup. Exemplo de estrutura com valores fictícios:
+
+```json
+{
+  "ambiente": "homologacao",
+  "arquivoServico": "C:\\Cofre\\ciclo\\pg_service.conf",
+  "arquivoSenha": "C:\\Cofre\\ciclo\\pgpass.conf",
+  "destino": "C:\\Cofre\\ciclo\\homologacao",
+  "destinatarioAge": "age1CHAVE-PUBLICA-DO-COFRE"
+}
+```
+
+O serviço libpq deve se chamar `ciclo-privado-homologacao` ou `ciclo-privado-producao`, usar `dbname=postgres` e `sslmode=verify-full`. Configure a CA confiável em `sslrootcert`, conforme a conexão do projeto. Instale `node`, `pg_dump` e `age` no PATH da conta que executará a tarefa. Teste a execução e verifique a presença do arquivo criptografado e do manifesto no cofre antes de registrar o agendamento.
+
+```powershell
+.\scripts\backup-agendado.ps1 -Config C:\Cofre\ciclo\config.json -Registrar -WhatIf
+.\scripts\backup-agendado.ps1 -Config C:\Cofre\ciclo\config.json
+.\scripts\backup-agendado.ps1 -Config C:\Cofre\ciclo\config.json -Registrar -Horario 02:30
+```
+
+A tarefa usa o fuso da estação, exige uma sessão do Windows aberta e depende de conectividade. Para execução desassistida, a dependência operacional é um runner sempre disponível, com acesso restrito à conexão e ao cofre. A ativação permanece pendente até que haja destino, identidade de recuperação e estação de execução definidos.
+
 ## Escopo da restauração
 
 O ensaio de CI restaura o dump em um banco PostgreSQL separado, dentro de uma pilha Supabase descartável que fornece os papéis gerenciados. O dump integral inclui os esquemas e dados acessíveis à conexão usada. Papéis de cluster, credenciais externas, configuração de Auth, chaves de assinatura, SMTP, DNS e configurações da Vercel exigem inventário e recuperação separados. Um restore em outro Supabase gerenciado exige o procedimento suportado pelo provedor, inclusive os esquemas reservados, e nova validação de login e MFA. Em recuperação operacional, invalide sessões restauradas e verifique a possibilidade de reinscrição TOTP. Não copie dumps reais para homologação.

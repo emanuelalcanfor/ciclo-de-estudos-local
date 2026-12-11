@@ -1,4 +1,11 @@
-<h1>Recupere sua senha</h1>
-<p>Use este código na tela de recuperação do Ciclo de Estudos Privado.</p>
-<p><strong>{{ .Token }}</strong></p>
-<p>Se você não solicitou a redefinição, ignore esta mensagem.</p>
+<div lang="pt-BR" style="background:#f2f5f8;padding:24px 12px;font-family:Arial,sans-serif;color:#15202b">
+  <div style="max-width:480px;margin:auto;background:#fff;border-radius:14px;padding:24px">
+    <p style="margin:0;color:#183c69;font-weight:bold">Ciclo de Estudos Privado</p>
+    <h1 style="font-size:24px;line-height:1.3">Redefina sua senha</h1>
+    <p style="line-height:1.5">Abra o link no navegador em que você pediu a recuperação para escolher uma senha nova.</p>
+    <p><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 16px;border-radius:8px;background:#183c69;color:#fff;text-decoration:none;font-weight:bold">Escolher nova senha</a></p>
+    <p style="line-height:1.5">Você também pode digitar este código na tela de recuperação do aplicativo:</p>
+    <p style="font-size:22px;letter-spacing:4px"><strong>{{ .Token }}</strong></p>
+    <p style="line-height:1.5;color:#516075">Se você não pediu a recuperação, ignore esta mensagem. Sua senha permanece a mesma.</p>
+  </div>
+</div>

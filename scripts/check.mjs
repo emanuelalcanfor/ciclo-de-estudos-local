@@ -13,7 +13,7 @@ for (const folder of folders) {
   }
 }
 
-for (const file of ['login', 'study', 'account', 'admin']) {
+for (const file of ['login', 'study', 'account']) {
   const markup = await readFile('.generated/' + file + '.html', 'utf8');
   if (/\son(?:click|input|change|submit|keydown)="[^"]*"/i.test(markup)) {
     throw new Error(`Manipulador inline remanescente em ${file}`);
@@ -23,3 +23,5 @@ for (const file of ['login', 'study', 'account', 'admin']) {
     new Script(match[2].replace('@@MODEL@@', '{}'), { filename: file });
   }
 }
+
+new Script(await readFile('.generated/study-bootstrap.js', 'utf8'), { filename: 'study-bootstrap.js' });

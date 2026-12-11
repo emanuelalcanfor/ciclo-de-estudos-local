@@ -1,6 +1,7 @@
 const statusCopy = {
   pending: ['Acesso em análise', 'Seu e-mail foi confirmado. Você poderá acessar os estudos após a aprovação.'],
   rejected: ['Solicitação recusada', 'A solicitação de acesso a esta conta foi recusada.'],
+  suspended: ['Acesso suspenso', 'O acesso está temporariamente suspenso. Seus registros permanecem guardados.'],
   revoked: ['Acesso revogado', 'O acesso desta conta foi revogado. Seus registros serão recuperados se o acesso for restaurado.'],
   forbidden: ['Área administrativa', 'Sua conta não tem permissão para acessar esta área.'],
 };
