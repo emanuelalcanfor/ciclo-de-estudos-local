@@ -16,7 +16,7 @@ test('migrações PostgreSQL mantêm isolamento, revisão e revogação', async 
     create role authenticated;
     create schema auth;
     create table auth.users (id uuid primary key, raw_user_meta_data jsonb, email text, created_at timestamptz,
-      email_confirmed_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz);
+      email_confirmed_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz, deleted_at timestamptz);
     create table auth.sessions (id uuid primary key, user_id uuid references auth.users, not_after timestamptz);
     create table auth.refresh_tokens (session_id uuid references auth.sessions);
     create function auth.jwt() returns jsonb language sql as $$
@@ -53,6 +53,8 @@ test('migrações PostgreSQL mantêm isolamento, revisão e revogação', async 
     assert.equal((await db.query('select public.study_access_status() as info')).rows[0].info.status, 'pending');
     await assert.rejects(save(0, mutation), { code: '42501' });
     await assert.rejects(db.query('update study_private.accounts set is_admin=true'), { code: '42501' });
+    await assert.rejects(db.query('select study_private.bootstrap_admin($1)', ['account-3@example.test']),
+      { code: '42501' });
   });
 
   await t.test('segundo fator, confirmação de e-mail e proteção do administrador', async () => {
@@ -60,10 +62,30 @@ test('migrações PostgreSQL mantêm isolamento, revisão e revogação', async 
     await assert.rejects(decide(alpha, 'pending', 'approved'), { code: '42501' });
     await authenticated(0, 'aal2');
     await assert.rejects(decide(admin, 'approved', 'revoked'), { code: '42501' });
+    await assert.rejects(decide(admin, 'approved', 'suspended'), { code: '42501', message: 'admin_target_forbidden' });
     await decide(alpha, 'pending', 'approved');
     await decide(beta, 'pending', 'approved');
     const result = await db.query('select public.study_admin_list(null,null,false,0) as page');
     assert.equal(result.rows[0].page.counts.approved, 3);
+  });
+
+  await t.test('o banco protege a autorização e a identidade do administrador inicial', async () => {
+    await db.exec('reset role');
+    await assert.rejects(db.query('select study_private.bootstrap_admin($1)', ['account-3@example.test']),
+      { message: 'An initial administrator already exists' });
+    await assert.rejects(db.query('update study_private.accounts set is_admin=true where user_id=$1', [alpha]),
+      { code: '23505' });
+    for (const statement of [
+      'update study_private.accounts set is_admin=false where user_id=$1',
+      "update study_private.accounts set status='suspended', is_admin=false where user_id=$1",
+      'delete from study_private.accounts where user_id=$1',
+      "update auth.users set banned_until=now() + interval '1 day' where id=$1",
+      'update auth.users set deleted_at=now() where id=$1',
+      'delete from auth.users where id=$1',
+    ]) {
+      await assert.rejects(db.query(statement, [admin]), { code: '42501', message: 'admin_target_forbidden' });
+    }
+    await db.query('update auth.users set last_sign_in_at=now() where id=$1', [admin]);
   });
 
   await t.test('gravação idempotente, conflito e recuperação', async () => {
@@ -110,6 +132,7 @@ test('migrações PostgreSQL mantêm isolamento, revisão e revogação', async 
     await assert.rejects(operation(beta, 'approved', 'revoke_sessions'), { code: '42501' });
     await authenticated(0, 'aal2');
     await assert.rejects(operation(admin, 'approved', 'revoke_sessions'), { code: '42501' });
+    await assert.rejects(operation(admin, 'approved', 'delete_account'), { code: '42501', message: 'admin_target_forbidden' });
     await decide(beta, 'approved', 'suspended');
     await authenticated(2);
     await assert.rejects(save(0, mutation), { code: '42501' });

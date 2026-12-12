@@ -12,6 +12,8 @@
 3. Entre novamente, abra **Perfil → Administração** e cadastre o autenticador com o QR ou a chave exibida. Valide um código para abrir o painel.
 4. Conserve a recuperação do autenticador em local controlado pelo administrador. Em caso de perda, a recuperação do acesso exige intervenção do proprietário do projeto no Supabase após validação da identidade.
 
+O provisionamento é feito uma única vez. O banco limita a função administrativa a uma conta e protege a autorização e a identidade dessa conta contra alterações que suspendam, revoguem, excluam ou removam seus privilégios. O painel também bloqueia essas operações e a revogação administrativa de sessões para a conta inicial. A saída voluntária da própria sessão continua disponível.
+
 ## Gestão de acessos
 
 Em **Perfil → Administração**, abra **Solicitações** para revisar pendências ou **Contas** para pesquisar e filtrar todas as contas. A aprovação exige e-mail confirmado. O histórico e a segurança administrativa têm seções próprias. As rotas antigas redirecionam administradores ao perfil.

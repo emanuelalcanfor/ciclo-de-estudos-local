@@ -39,3 +39,9 @@ Conta criada pelo módulo local em perfil isolado. Tema e sessão persistiram ap
 - O SMTP de homologação usa Gmail na porta 587 e intervalo de 60 segundos por destinatário. O Gmail recebeu cadastro, reenvio e recuperação com link e código para dois endereços fictícios autorizados. Os ensaios contra o Supabase de homologação confirmaram ambos os modos, rejeição de código substituído e de código vencido, redefinição, rejeição de senha errada, login com a senha nova e as barreiras para contas pendentes e comuns.
 - O [preview corrigido](https://ciclo-de-estudos-local-4li3ixbbk-emanuelalcanfor01-6667.vercel.app/) também enviou pela interface uma recuperação com código e link apontando para o endereço exato cadastrado no Supabase.
 - A redefinição da senha da conta principal cabe ao titular. O ensaio usou apenas as duas contas fictícias. Consulte [Autenticação](autenticacao.md).
+
+## Ativação de produção · 12/12/2026
+
+- O SMTP de produção entregou confirmação e recuperação com link e código. A conta fictícia confirmou o cadastro, redefiniu a senha e entrou com a nova senha. O intervalo do teste não registrou erro SMTP 535.
+- O titular confirmou a própria conta. O provisionamento inicial registrou a aprovação e atribuiu a única função administrativa no Supabase de produção. A migração de proteção do administrador foi aplicada a esse banco. Os testes automatizados cobriram as operações administrativas e as restrições diretas sobre a autorização e a identidade.
+- A ativação do TOTP pelo titular e a validação da sessão administrativa com segundo fator estão pendentes antes da promoção definitiva na Vercel.
