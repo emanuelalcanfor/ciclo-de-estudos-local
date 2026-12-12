@@ -65,7 +65,7 @@ export const adminQuery = z.object({
   q: z.string().trim().max(120).catch(''),
   status: access.optional().catch(undefined),
   order: z.enum(['alphabetical', 'newest', 'oldest']).catch('alphabetical'),
-  offset: z.coerce.number().int().min(0).max(100000).catch(0),
+  offset: z.coerce.number().int().min(0).max(2_147_483_647).catch(0),
 });
 
 export function scriptJson(value: unknown): string {

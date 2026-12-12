@@ -341,6 +341,9 @@ document.addEventListener('DOMContentLoaded', () => {
     profileMenu.addEventListener('beforetoggle', event => {
       if (event.newState === 'open') position();
     });
+    profileMenu.addEventListener('toggle', () => {
+      profileTrigger.setAttribute('aria-expanded', String(profileMenu.matches(':popover-open')));
+    });
     window.addEventListener('resize', () => {
       if (profileMenu.matches(':popover-open')) position();
     });

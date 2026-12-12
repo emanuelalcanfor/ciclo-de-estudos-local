@@ -173,11 +173,13 @@ function mountStudyAdmin(root, model) {
     pageLayout.append(pageSummary, pageControls);
     pagination.append(pageLayout);
     pagination.hidden = true;
-    const timeline = el('ol', undefined, { class: 'cloud-timeline' });
+    const timeline = el('ol', undefined, { class: 'cloud-timeline', role: 'list' });
     const section = el('section', undefined, { class: 'cloud-card', 'aria-labelledby': 'cloudAccountsTitle' });
     section.append(el('h2', 'Contas', { id: 'cloudAccountsTitle' }), filters, pinned, list, pagination);
     const history = el('section', undefined, { class: 'cloud-card', 'aria-labelledby': 'cloudActionsTitle' });
-    history.append(el('h2', 'Atividade recente', { id: 'cloudActionsTitle' }), timeline);
+    const emptyHistory = el('p', 'Nenhuma decisão registrada.', { class: 'cloud-history-empty' });
+    emptyHistory.hidden = true;
+    history.append(el('h2', 'Atividade recente', { id: 'cloudActionsTitle' }), timeline, emptyHistory);
     const overview = el('section', undefined, { class: 'cloud-card', 'aria-labelledby': 'cloudOverviewTitle' });
     const security = el('section', undefined, { class: 'cloud-card', 'aria-labelledby': 'cloudSecurityTitle' });
     overview.append(el('h3', 'Visão geral', { id: 'cloudOverviewTitle' }), overviewStatus, metrics);
@@ -204,7 +206,7 @@ function mountStudyAdmin(root, model) {
     section.hidden = history.hidden = security.hidden = true;
     content.append(navigation, overview, section, history, security);
     const pageSize = 5;
-    let offsets = [0];
+    let page = 1;
     let showAdministrator = false;
     let administrator;
     let requestId = 0;
@@ -271,26 +273,70 @@ function mountStudyAdmin(root, model) {
       return row;
     }
 
-    function renderPages(nextOffset, count) {
-      const page = offsets.length;
-      pagination.hidden = page === 1 && nextOffset === null;
-      pageSummary.textContent = `${(page - 1) * pageSize + 1}–${(page - 1) * pageSize + count} resultados`;
-      function arrow(label, direction, move, disabled) {
-        const button = action(label, () => {
-          move();
-          load(true);
-        });
+    function goToPage(target) {
+      if (target === page) return;
+      page = target;
+      load(true);
+    }
+
+    function renderPages(total, lastPage) {
+      pagination.hidden = total === 0;
+      pageSummary.textContent = `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} de ${total}`;
+      function arrow(label, delta, disabled) {
+        const button = action(label, () => goToPage(page + delta));
         button.className = 'v433-page-btn v433-page-arrow';
         button.setAttribute('aria-label', label);
         button.disabled = disabled;
-        button.innerHTML = `<span class="page-content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${direction === 'previous' ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'}"/></svg></span>`;
+        button.innerHTML = `<span class="page-content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${delta < 0 ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'}"/></svg></span>`;
         return button;
       }
-      pages.replaceChildren(
-        arrow('Página anterior', 'previous', () => offsets.pop(), page === 1),
-        el('span', String(page), { class: 'v433-page-btn is-active', 'aria-current': 'page', 'aria-label': `Página ${page}`, tabindex: '-1' }),
-        arrow('Próxima página', 'next', () => offsets.push(nextOffset), nextOffset === null),
-      );
+      const buttons = document.createDocumentFragment();
+      if (lastPage > 1) buttons.append(arrow('Página anterior', -1, page === 1));
+      for (let number = 1; number <= lastPage; number++) {
+        const button = action(String(number), () => goToPage(number));
+        button.className = 'v433-page-btn';
+        button.setAttribute('aria-label', `Página ${number}`);
+        if (number === page) {
+          button.classList.add('is-active');
+          button.setAttribute('aria-current', 'page');
+        }
+        buttons.append(button);
+      }
+      if (lastPage > 1) buttons.append(arrow('Próxima página', 1, page === lastPage));
+      pages.replaceChildren(buttons);
+    }
+
+    function renderHistory(items) {
+      const titles = { decision: 'Alteração de status', revoke_sessions: 'Revogação de sessões', delete_account: 'Exclusão de conta' };
+      timeline.replaceChildren(...items.slice(0, 12).map(item => {
+        const entry = el('li', undefined, { class: 'cloud-history-entry' });
+        const heading = el('header', undefined, { class: 'cloud-history-heading' });
+        heading.append(el('h3', titles[item.operation] ?? titles.decision),
+          el('time', date(item.created_at), { datetime: item.created_at }));
+        const details = el('dl', undefined, { class: 'cloud-history-details' });
+        function field(label, value) {
+          const block = el('div');
+          const description = el('dd');
+          description.append(value);
+          block.append(el('dt', label), description);
+          details.append(block);
+        }
+        field('Responsável', item.actor || 'Administrador');
+        field('Conta afetada', item.target || 'Conta removida');
+        if (item.operation === 'decision' || !item.operation) {
+          for (const [label, status] of [['Antes', item.previous], ['Depois', item.current]]) {
+            field(label, el('span', singular[status] ?? '—', { class: 'cloud-admin-status', 'data-status': status }));
+          }
+        }
+        entry.append(heading, details);
+        if (item.reason) {
+          const reason = el('p', undefined, { class: 'cloud-history-reason' });
+          reason.append(el('strong', 'Motivo'), el('span', item.reason));
+          entry.append(reason);
+        }
+        return entry;
+      }));
+      emptyHistory.hidden = timeline.childElementCount > 0;
     }
 
     async function load(focusPage = false) {
@@ -300,7 +346,7 @@ function mountStudyAdmin(root, model) {
       pagination.hidden = true;
       if (!list.childElementCount) list.textContent = 'Carregando contas…';
       try {
-        const offset = offsets.at(-1);
+        const offset = (page - 1) * pageSize;
         applied.set('offset', String(offset));
         const ownQuery = new URLSearchParams({ q: model.user.email.slice(0, 120), status: 'approved' });
         const [result, own] = await Promise.all([
@@ -327,25 +373,22 @@ function mountStudyAdmin(root, model) {
           return li;
         }));
         overviewStatus.hidden = true;
-        const accounts = result.accounts || [];
-        const rows = accounts.flatMap((account, index) => account.user_id === model.user.id ? [] : [{ account, index }]);
-        if (!rows.length && offsets.length > 1) {
-          offsets.pop();
+        const ownIndex = result.administratorIndex;
+        const totalRows = result.matchedCount - Number(ownIndex !== null);
+        const lastPage = Math.max(1, Math.ceil(totalRows / pageSize));
+        if (page > lastPage) {
+          page = lastPage;
           return load(focusPage);
         }
-        list.replaceChildren(...rows.slice(0, pageSize).map(({ account }) => renderAccount(account)));
+        // Se o administrador já ficou na página anterior da RPC, a primeira linha é a última da página anterior da interface.
+        const rawRows = result.accounts || [];
+        const rows = rawRows.slice(ownIndex !== null && ownIndex < offset ? 1 : 0)
+          .filter(account => account.user_id !== model.user.id).slice(0, pageSize);
+        list.replaceChildren(...rows.map(renderAccount));
         if (!rows.length) list.textContent = 'Nenhuma conta encontrada.';
-        // O deslocamento da RPC inclui o administrador, exibido em um bloco fixo à parte.
-        const nextOffset = rows.length > pageSize ? offset + rows[pageSize].index : null;
-        renderPages(nextOffset, Math.min(rows.length, pageSize));
-        if (focusPage) pages.querySelector('[aria-current="page"]')?.focus();
-        timeline.replaceChildren(...(result.history || []).map(item => {
-          const verb = { revoke_sessions: 'encerrou as sessões de', delete_account: 'excluiu' }[item.operation];
-          const target = item.target || 'conta removida';
-          const detail = verb ? `${verb} ${target}` : `alterou ${target} de ${singular[item.previous]} para ${singular[item.current]}`;
-          return el('li', `${date(item.created_at)} · ${item.actor || 'Administrador'} ${detail}.${item.reason ? ' Motivo: ' + item.reason : ''}`);
-        }));
-        if (!timeline.childElementCount) timeline.append(el('li', 'Nenhuma decisão registrada.'));
+        renderPages(totalRows, lastPage);
+        if (focusPage && totalRows) pages.querySelector('[aria-current="page"]')?.focus();
+        renderHistory(result.history || []);
         return true;
       } catch (error) {
         if (id !== requestId) return;
@@ -367,7 +410,7 @@ function mountStudyAdmin(root, model) {
 
     function applyFilters() {
       applied = new URLSearchParams(new FormData(filters));
-      offsets = [0];
+      page = 1;
       load();
     }
     filters.addEventListener('submit', event => {

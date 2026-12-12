@@ -97,7 +97,31 @@
 }
 #cloudProfileMenu #cloudProfileLogout:hover { background: var(--profile-exit-surface) }
 #profileView #localLogout:hover { background: color-mix(in srgb, var(--profile-exit-ink) 9%, var(--profile-exit-surface)) }
-[popovertarget="cloudProfileMenu"].v452-profile-top .v441-profile-chevron { transform: rotate(90deg) }
+[popovertarget="cloudProfileMenu"].v452-profile-top .v441-profile-chevron {
+  transform: rotate(90deg);
+  transform-origin: center;
+  transition: transform .18s ease;
+}
+[popovertarget="cloudProfileMenu"].v452-profile-top[aria-expanded="true"] .v441-profile-chevron { transform: rotate(-90deg) }
+html[data-motion-effective="reduce"] [popovertarget="cloudProfileMenu"].v452-profile-top .v441-profile-chevron { transition: none }
+@media (prefers-reduced-motion: reduce) {
+  [popovertarget="cloudProfileMenu"].v452-profile-top .v441-profile-chevron { transition: none }
+}
+@media (max-width: 700px) {
+  #v451WorkspaceBar .v441-profile-entry[popovertarget="cloudProfileMenu"] {
+    width: 51px !important;
+    min-width: 51px !important;
+    max-width: 51px !important;
+    gap: 2px !important;
+    border-radius: 99px !important;
+  }
+  #v451WorkspaceBar .v441-profile-entry[popovertarget="cloudProfileMenu"] .v441-profile-chevron {
+    display: block !important;
+    width: 12px;
+    height: 12px;
+    flex-basis: 12px;
+  }
+}
 .cloud-sync-dialog { max-width: min(440px, calc(100% - 32px)); margin: auto; padding: 20px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px }
 .cloud-sync-dialog::backdrop { background: #101927aa }
 .cloud-sync-dialog div { display: grid; gap: 8px; margin-block: 12px }

@@ -190,7 +190,7 @@ const account = nonce(`${entryHead}<style>${accountCss}</style></head><body clas
   <script>const model = @@MODEL@@;\n${shared}\n${accountScript}</script></body></html>`);
 
 study = required(study, 'aria-label="Abrir meu perfil" title="Abrir configurações do perfil"',
-  'aria-label="Menu da conta" title="Menu da conta" popovertarget="cloudProfileMenu"');
+  'aria-label="Menu da conta" title="Menu da conta" aria-expanded="false" popovertarget="cloudProfileMenu"');
 study = required(study, /(<button\b[^>]*\bpopovertarget="cloudProfileMenu"[^>]*>[\s\S]*?<\/button>)/,
   `$1<div id="cloudProfileMenu" class="cloud-profile-menu" popover>
     <button id="cloudProfileOpen" type="button" popovertarget="cloudProfileMenu" popovertargetaction="hide">${userIcon}Meu perfil</button>

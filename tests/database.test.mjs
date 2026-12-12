@@ -67,6 +67,14 @@ test('migrações PostgreSQL mantêm isolamento, revisão e revogação', async 
     await decide(beta, 'pending', 'approved');
     const result = await db.query('select public.study_admin_list(null,null,false,0) as page');
     assert.equal(result.rows[0].page.counts.approved, 3);
+    const filtered = (await db.query("select public.study_admin_list('account-0', 'approved', null, 1) as page")).rows[0].page;
+    assert.equal(filtered.matchedCount, 1);
+    assert.equal(filtered.administratorIndex, 0);
+    assert.equal(filtered.accounts, null);
+    const pending = (await db.query("select public.study_admin_list('', 'pending', null, 0) as page")).rows[0].page;
+    assert.equal(pending.matchedCount, 1);
+    assert.equal(pending.administratorIndex, null);
+    assert.equal(pending.accounts[0].user_id, ids[3]);
   });
 
   await t.test('o banco protege a autorização e a identidade do administrador inicial', async () => {
@@ -155,5 +163,15 @@ test('migrações PostgreSQL mantêm isolamento, revisão e revogação', async 
     const { rows: [{ page }] } = await db.query('select public.study_admin_list(null,null,null,0) as page');
     assert.ok(!page.accounts.some(account => account.user_id === beta));
     assert.deepEqual(page.history.slice(0, 3).map(item => item.operation), ['delete_account', 'decision', 'revoke_sessions']);
+  });
+
+  await t.test('histórico retorna somente as doze ações mais recentes pela data de ocorrência', async () => {
+    await db.exec('reset role');
+    await db.query(`insert into study_private.access_history(actor, target, previous, current, reason, created_at)
+      select $1, $2, 'pending', 'approved', n::text, now() + interval '1 day' - n * interval '1 minute'
+      from generate_series(1, 15) as n order by n`, [admin, alpha]);
+    await authenticated(0, 'aal2');
+    const { rows: [{ page }] } = await db.query('select public.study_admin_list(null,null,null,0) as page');
+    assert.deepEqual(page.history.map(item => Number(item.reason)), Array.from({ length: 12 }, (_, i) => i + 1));
   });
 });
