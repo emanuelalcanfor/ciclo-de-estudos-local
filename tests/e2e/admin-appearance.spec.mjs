@@ -178,8 +178,17 @@ test('menu da conta, controle de senha e saída usam os fluxos existentes', asyn
       expect(await toggle.evaluate(button => getComputedStyle(button).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
       await toggle.click();
       await expect(row.locator('input')).toHaveAttribute('type', 'text');
-      await row.getByRole('button', { name: 'Ocultar senha' }).click();
+      const hide = row.getByRole('button', { name: 'Ocultar senha' });
+      expect(await hide.evaluate(button => ({
+        background: getComputedStyle(button).backgroundColor, transition: getComputedStyle(button).transitionDuration,
+      }))).toEqual({ background: 'rgba(0, 0, 0, 0)', transition: '0s' });
+      await hide.click();
       await expect(row.locator('input')).toHaveAttribute('type', 'password');
+      expect(await toggle.evaluate(button => {
+        const bounds = button.getBoundingClientRect();
+        return [...document.querySelectorAll('.v470-ink-layer')].some(layer =>
+          parseFloat(layer.style.left) === bounds.left && parseFloat(layer.style.top) === bounds.top);
+      })).toBe(false);
     }
     const [old, next, confirm] = await Promise.all((await passwords.all()).map(row => row.boundingBox()));
     expect(confirm.x).toBeCloseTo(next.x, 0);

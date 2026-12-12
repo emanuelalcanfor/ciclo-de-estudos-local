@@ -202,6 +202,7 @@ study = required(study, `const target=document.querySelector('[data-v441-profile
   `const target=document.querySelector('#cloudProfileOpen')`);
 study = required(study, '<button class="secondary-btn" id="localLogout" type="button">Sair</button>',
   `<button class="secondary-btn cloud-profile-logout" id="localLogout" type="button">${logoutIcon}Sair da conta</button>`);
+study = required(study, "const RIPPLE_TARGETS='button,[role=", "const RIPPLE_TARGETS='button:not(.cloud-password-toggle),[role=");
 
 study = required(study, /<script id="ciclo-local-auth">[\s\S]*?<\/script>/,
   '<script src="/api/bootstrap.js"></script><script>if (!window.CicloStorage) { document.documentElement.style.display = "none"; location.replace("/acesso"); }</script>');
