@@ -33,7 +33,8 @@ body.cloud-access-page {
   justify-content: space-between;
   gap: 18px;
 }
-.cloud-access-header img { display: block; width: min(295px, calc(100% - 100px)); height: auto }
+.cloud-access-brand { display: block; width: min(295px, calc(100% - 100px)) }
+.cloud-access-brand img { display: block; width: 100%; height: auto }
 .cloud-access-logout {
   display: inline-flex;
   align-items: center;
@@ -48,7 +49,7 @@ body.cloud-access-page {
   font-weight: 720;
 }
 .cloud-access-logout:hover:not(:disabled) { background: #1e64da }
-.cloud-access-logout:focus-visible { outline: 2px solid #a7c8ff; outline-offset: 3px }
+.cloud-access-header :focus-visible { outline: 2px solid #a7c8ff; outline-offset: 3px }
 .cloud-access-logout svg { width: 17px; height: 17px; flex: none }
 .cloud-access-main {
   display: grid;

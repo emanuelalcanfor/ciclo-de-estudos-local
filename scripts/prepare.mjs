@@ -179,7 +179,7 @@ const logoutIcon = solidIcon('M5 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6a1 1 0 1 0 0-
 const statusIcon = solidIcon('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5a1 1 0 1 0-2 0v5c0 .34.17.65.45.83l3 2a1 1 0 1 0 1.1-1.66L13 11.46V7Z');
 const account = nonce(`${entryHead}<style>${accountCss}</style></head><body class="cloud-access-page">
   <header class="cloud-access-header"><div>
-    <img src="${brand}" width="2048" height="419" alt="Ciclo de Estudos">
+    <a class="cloud-access-brand" href="/estudos"><img src="${brand}" width="2048" height="419" alt="Ciclo de Estudos"></a>
     <button class="cloud-access-logout" id="cloudLogout" type="button">${logoutIcon}Sair</button>
   </div></header>
   <main class="cloud-access-main"><section class="cloud-access-card" aria-labelledby="statusHeading">

@@ -119,6 +119,7 @@ test('acesso em análise exibe o PNG completo da entrada em desktop e celular', 
   }));
   await page.goto('/acesso');
   await expect(page.getByRole('heading', { name: 'Acesso em análise' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ciclo de Estudos' })).toHaveAttribute('href', '/estudos');
   const logo = page.getByRole('img', { name: 'Ciclo de Estudos', exact: true });
   await expect(logo).toHaveAttribute('src', original);
   for (const [label, width, height] of [['desktop', 1440, 900], ['celular', 390, 844]]) {
