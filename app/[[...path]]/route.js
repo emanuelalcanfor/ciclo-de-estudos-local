@@ -57,7 +57,7 @@ async function handle(request, method) {
       throw new RequestError(403, 'Origem da requisição não autorizada.');
     }
     const entry = method === 'GET' && (path === '/' || path === '/index.html');
-    if (entry && (location.search || !ctx.hasSession)) return html(ctx, 'login.html');
+    if (entry && (location.search || !ctx.hasSession || !ctx.remembersSession)) return html(ctx, 'login.html');
     if (method === 'GET' && path === '/auth/callback') {
       if (!location.search) return html(ctx, 'login.html');
       return await emailCallback(ctx, location.searchParams);

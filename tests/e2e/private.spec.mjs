@@ -158,6 +158,7 @@ test.describe('Supabase real de homologação', () => {
     const sessionCookies = (await page.context().cookies()).filter(cookie => /^(?:__Host-)?ciclo-session(?:\.\d+)?$/.test(cookie.name));
     expect(sessionCookies.length).toBeGreaterThan(0);
     expect(sessionCookies.every(cookie => cookie.expires === -1)).toBe(true);
+    expect((await page.request.get('/', { maxRedirects: 0 })).status()).toBe(200);
     await expect(page.locator('#dashboardView')).toBeVisible();
     await step(page, 'settings');
     const name = 'Revisão ' + Date.now();

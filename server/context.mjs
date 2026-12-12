@@ -90,6 +90,7 @@ export function context(request) {
   ].join('; ');
   return {
     origin, url, key, nonce, supabase, respond,
+    remembersSession: remember,
     hasSession: request.cookies.getAll().some(({ name }) => name === sessionCookie || /^\d+$/.test(name.slice(sessionCookie.length + 1)) && name.startsWith(sessionCookie + '.')),
     json: (body, status, headers = {}) => respond(JSON.stringify(body), status, {
       'Content-Type': 'application/json; charset=utf-8', ...headers,
