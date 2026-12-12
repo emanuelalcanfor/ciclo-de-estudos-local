@@ -17,8 +17,11 @@
   .cloud-sync {
     inset: auto 12px calc(89px + env(safe-area-inset-bottom, 0px));
     margin-inline: auto;
-    max-height: calc(100dvh - 110px - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 170px - env(safe-area-inset-bottom, 0px));
     overflow: auto;
+  }
+  html #toast.toast {
+    bottom: calc(89px + env(safe-area-inset-bottom, 0px) + var(--cloud-sync-offset, 0px));
   }
 }
 .cloud-password { position: relative; display: block; width: 100% }

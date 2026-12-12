@@ -199,6 +199,12 @@ test.describe('Supabase real de homologação', () => {
     const clearance = navigation.y - (notice.y + notice.height);
     expect(clearance).toBeGreaterThanOrEqual(0);
     expect(clearance).toBeLessThanOrEqual(32);
+    const toast = page.locator('#toast.show');
+    await expect(toast).toBeVisible();
+    await expect.poll(async () => {
+      const box = await toast.boundingBox();
+      return box ? notice.y - (box.y + box.height) : -1;
+    }).toBeGreaterThanOrEqual(0);
     expect(mutation).toBeTruthy();
     await page.unroute(studyEndpoint);
     const outgoing = page.waitForRequest(request => studyEndpoint.test(request.url()) && request.method() === 'POST');

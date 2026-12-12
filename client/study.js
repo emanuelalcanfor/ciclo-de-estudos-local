@@ -278,6 +278,10 @@ document.addEventListener('DOMContentLoaded', () => {
     syncButton('Descartar rascunho', confirmDiscard));
   statusBar.append(notice, buttons);
   document.body.append(statusBar);
+  new ResizeObserver(() => {
+    const height = statusBar.offsetHeight;
+    document.documentElement.style.setProperty('--cloud-sync-offset', `${height ? height + 8 : 0}px`);
+  }).observe(statusBar);
   mark(pendingStatus, !!pendingStatus);
 
   const security = document.querySelector('#localPasswordForm');
