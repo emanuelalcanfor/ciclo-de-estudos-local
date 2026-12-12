@@ -14,7 +14,7 @@ Preencha `.env.local` com a URL e a chave publicável do Supabase **de homologa�
 
 ## Vercel
 
-O projeto identificado pelo repositório é `ciclo-de-estudos-local`. A [homologação estável](https://ciclo-de-estudos-local-git-codex-626fb9-emanuelalcanfor01-6667.vercel.app/) acompanha a branch `codex/modernizacao-privada-segura` e usa o Supabase `ciclo-de-estudos-privado-hml`. O alias da branch tem uma exceção de proteção da Vercel para abrir a entrada do aplicativo. O Supabase Auth e a aprovação administrativa controlam o acesso aos estudos. As URLs individuais dos deploys continuam sujeitas à proteção da Vercel.
+O projeto identificado pelo repositório é `ciclo-de-estudos-local`. A [homologação estável](https://ciclodeestudos.vercel.app/) acompanha a branch `codex/modernizacao-privada-segura` e usa o Supabase `ciclo-de-estudos-privado-hml`. Esse domínio tem uma exceção de proteção da Vercel para abrir a entrada do aplicativo. O Supabase Auth e a aprovação administrativa controlam o acesso aos estudos. As URLs individuais dos deploys continuam sujeitas à proteção da Vercel.
 
 O `APP_URL` desse preview está restrito à branch de homologação e usa o alias estável. No Supabase de homologação, mantenha o alias como **Site URL** e permita o retorno exato `/auth/callback`. Use o alias para entrar, cadastrar ou recuperar senha. Para previews sem `APP_URL`, o código usa `VERCEL_URL`. Páginas, APIs e respostas privadas usam `no-store`.
 

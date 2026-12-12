@@ -124,11 +124,17 @@ for (const [original, approved] of visualIconReplacements) {
   study = required(study, original, () => approved);
 }
 
-const maintenanceArrow = /(<button\b[^>]*\bid="(?:newCycleBtn|resetCounterBtn|recoveryCenterBtn)"[^>]*>\s*<svg\b[^>]*>)<path d="M3 11a9 9 0 1 1 2.6 6.4"><\/path><path d="M3 4v7h7"><\/path>(<path d="M12 7v5l3 2"><\/path>)?/g;
-if ([...study.matchAll(maintenanceArrow)].length !== 3) throw new Error('Esperadas três setas de manutenção.');
-study = study.replace(maintenanceArrow, (_, start, clock) =>
-  start + '<path d="M5 12a8 8 0 1 1 8 8"></path><path d="M2 9l3 3 3-3"></path>' +
-  (clock ? '<path d="M13 8v4l3 2"></path>' : ''));
+// Cada ponta usa diagonais de 45° em torno da tangente horizontal do arco.
+const historyArrow = 'M5.6 8.7A8 8 0 1 0 12 5.5M15 2.5l-3 3 3 3';
+const maintenanceIcons = {
+  newCycleBtn: 'M20 12a8 8 0 0 0-8-8H7m3-3L7 4l3 3 M4 12a8 8 0 0 0 8 8h5m-3-3 3 3-3 3',
+  resetCounterBtn: historyArrow,
+  recoveryCenterBtn: `${historyArrow} M12 9.5v4l3 2`,
+};
+for (const [id, path] of Object.entries(maintenanceIcons)) {
+  const icon = new RegExp(`(<button\\b[^>]*\\bid="${id}"[^>]*>\\s*)<svg\\b[^>]*>[\\s\\S]*?<\\/svg>`);
+  study = required(study, icon, (_, button) => `${button}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`);
+}
 
 const brand = entryBody.match(/const BRAND_IMAGES=\{"blue":"([^"]+)"/)?.[1];
 if (!brand) throw new Error('Logotipo da entrada não encontrado.');

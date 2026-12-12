@@ -3,6 +3,8 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse } from 'next/server';
 import { RequestError } from './contracts.ts';
 
+const rememberedSessionAge = 30 * 24 * 60 * 60;
+
 const noStore = {
   'Cache-Control': 'private, no-store, max-age=0',
   'CDN-Cache-Control': 'no-store',
@@ -55,14 +57,18 @@ export function context(request) {
           return [...cookies.values()];
         },
         setAll(cookies) {
+          let wroteSession = false;
           for (const { name, value, options } of cookies) {
             const opts = { ...options };
-            if (!remember && opts.maxAge !== 0) {
-              delete opts.maxAge;
+            if (value && opts.maxAge !== 0) {
+              if (remember) opts.maxAge = rememberedSessionAge;
+              else delete opts.maxAge;
               delete opts.expires;
+              if (name === sessionCookie || name.startsWith(sessionCookie + '.')) wroteSession = true;
             }
             setCookie(name, value, opts);
           }
+          if (remember && wroteSession) setCookie(preferenceCookie, '1', { maxAge: rememberedSessionAge });
         },
       },
     });
@@ -93,7 +99,7 @@ export function context(request) {
     redirect: path => respond(null, 303, { Location: path }),
     remember(value) {
       remember = value;
-      setCookie(preferenceCookie, value ? '1' : '', { maxAge: value ? 2_592_000 : 0 });
+      if (!value) setCookie(preferenceCookie, '', { maxAge: 0 });
     },
     clearSession() {
       for (const { name } of [...request.cookies.getAll(), ...queued.values()]) {

@@ -1,4 +1,7 @@
 import { createHmac } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -6,10 +9,11 @@ const password = process.env.CICLO_TEST_PASSWORD;
 const area = /\/estudos$/;
 const alias = name => `${name}@ciclo.example.net`;
 
-async function login(page, name) {
+async function login(page, name, remember = false) {
   await page.goto('/');
   await page.locator('#demoEmail').fill(alias(name));
   await page.locator('#demoPassword').fill(password);
+  if (remember) await page.locator('#localRemember').check();
   await page.locator('#localAuthForm button[type=submit]').click();
 }
 
@@ -80,6 +84,58 @@ test('link antigo, conexão e limite de reenvio mantêm opções de recuperaçã
 test.describe('Supabase real de homologação', () => {
   test.skip(!password, 'Requer as contas sintéticas e a senha de homologação.');
 
+  test('sessão persistente retoma o acesso após recarga, troca de modo e reabertura', async ({ browser, baseURL }, info) => {
+    const profile = await mkdtemp(join(tmpdir(), 'ciclo-browser-'));
+    const launch = () => browser.browserType().launchPersistentContext(profile, {
+      baseURL, channel: info.project.use.channel, viewport: { width: 390, height: 844 },
+    });
+    let context;
+    try {
+      context = await launch();
+      let page = context.pages()[0];
+      const cdp = await context.newCDPSession(page);
+      const desktopAgent = await page.evaluate(() => navigator.userAgent);
+      await cdp.send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36' });
+      await login(page, 'alpha', true);
+      await expect(page).toHaveURL(area);
+      await page.reload();
+      await expect(page.locator('#dashboardView')).toBeVisible();
+      const sessionCookies = (await context.cookies()).filter(cookie => /^(?:__Host-)?ciclo-(?:session(?:\.\d+)?|remember)$/.test(cookie.name));
+      expect(sessionCookies.some(cookie => cookie.name.endsWith('-remember'))).toBe(true);
+      expect(sessionCookies.some(cookie => cookie.name.includes('-session'))).toBe(true);
+      for (const cookie of sessionCookies) {
+        expect(cookie.httpOnly).toBe(true);
+        expect(cookie.expires).toBeGreaterThan(Date.now() / 1000);
+      }
+      await cdp.send('Emulation.setUserAgentOverride', { userAgent: desktopAgent });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto('/');
+      await expect(page).toHaveURL(area);
+      await context.close();
+
+      context = await launch();
+      page = context.pages()[0];
+      await page.goto('/');
+      await expect(page).toHaveURL(area);
+      await expect(page.locator('#dashboardView')).toBeVisible();
+      await page.getByRole('button', { name: 'Configurar meu ciclo de estudos', exact: true }).click();
+      await expect(page.locator('#settingsView')).toBeVisible();
+      for (const id of ['newCycleBtn', 'resetCounterBtn', 'recoveryCenterBtn']) {
+        const icon = page.locator(`#${id} > svg`);
+        await expect(icon).toBeVisible();
+        await expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
+        const bounds = await icon.boundingBox();
+        const button = await icon.locator('..').boundingBox();
+        expect(bounds.width).toBeCloseTo(bounds.height);
+        expect(bounds.y + bounds.height / 2).toBeCloseTo(button.y + button.height / 2, 1);
+      }
+      await page.locator('.settings-maintenance').screenshot({ path: info.outputPath('manutencao-movel.png') });
+    } finally {
+      await context?.close();
+      await rm(profile, { recursive: true, force: true });
+    }
+  });
+
   test('e-mail não confirmado e conta pendente ficam fora dos estudos', async ({ page }, info) => {
     await login(page, 'unconfirmed');
     await expect(page.locator('#localAuthFeedback')).toContainText('E-mail ou senha inválidos.');
@@ -99,6 +155,9 @@ test.describe('Supabase real de homologação', () => {
     page.on('console', message => { if (message.text().includes('Content Security Policy')) errors.push(message.text()); });
     await login(page, 'alpha');
     await expect(page).toHaveURL(area);
+    const sessionCookies = (await page.context().cookies()).filter(cookie => /^(?:__Host-)?ciclo-session(?:\.\d+)?$/.test(cookie.name));
+    expect(sessionCookies.length).toBeGreaterThan(0);
+    expect(sessionCookies.every(cookie => cookie.expires === -1)).toBe(true);
     await expect(page.locator('#dashboardView')).toBeVisible();
     await step(page, 'settings');
     const name = 'Revisão ' + Date.now();

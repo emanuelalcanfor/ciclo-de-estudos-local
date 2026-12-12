@@ -56,7 +56,8 @@ async function handle(request, method) {
     if (method === 'POST' && !isSameOrigin(request, ctx.origin)) {
       throw new RequestError(403, 'Origem da requisição não autorizada.');
     }
-    if (method === 'GET' && ['/', '/index.html'].includes(path)) return html(ctx, 'login.html');
+    const entry = method === 'GET' && (path === '/' || path === '/index.html');
+    if (entry && (location.search || !ctx.hasSession)) return html(ctx, 'login.html');
     if (method === 'GET' && path === '/auth/callback') {
       if (!location.search) return html(ctx, 'login.html');
       return await emailCallback(ctx, location.searchParams);
@@ -64,13 +65,17 @@ async function handle(request, method) {
     if (method === 'POST' && path.startsWith('/api/auth/')) return await authPost(ctx, request, path.slice(10));
     const routes = ['/estudos', '/estudos.html', '/acesso', '/admin', '/admin/mfa', '/api/access',
       '/api/bootstrap.js', '/api/study', '/api/study/revisions', '/api/admin', '/api/mfa/prepare', '/api/mfa/verify'];
-    if (!routes.includes(path)) throw new RequestError(404, 'Rota inexistente.');
+    if (!entry && !routes.includes(path)) throw new RequestError(404, 'Rota inexistente.');
 
     const client = ctx.hasSession ? ctx.supabase() : null;
     const user = client ? await identity(client) : null;
     const info = client ? await account(client, user) : null;
 
     if (method === 'GET') {
+      if (entry) {
+        if (info) return ctx.redirect(info.status === 'approved' ? '/estudos' : '/acesso');
+        return html(ctx, 'login.html');
+      }
       if (path === '/acesso') {
         if (!info) return ctx.redirect('/');
         if (info.status === 'approved') return ctx.redirect('/estudos');
