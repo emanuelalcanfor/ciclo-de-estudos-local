@@ -1,0 +1,90 @@
+body.cloud-access-page {
+  --access-bg: #eef4fc;
+  --access-surface: #fff;
+  --access-ink: #142641;
+  --access-muted: #52657e;
+  --access-mark: #0c53ce;
+  --access-mark-bg: #e9f1ff;
+  --access-shadow: 0 22px 64px #193a7017;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: radial-gradient(ellipse at 50% 0%, var(--access-mark-bg), transparent 64%), var(--access-bg);
+  color: var(--access-ink);
+}
+@media (prefers-color-scheme: dark) {
+  body.cloud-access-page {
+    --access-bg: #101927;
+    --access-surface: #19283d;
+    --access-ink: #edf4ff;
+    --access-muted: #becde2;
+    --access-mark: #a7c8ff;
+    --access-mark-bg: #23406a;
+    --access-shadow: 0 22px 64px #0004;
+  }
+}
+.cloud-access-header { background: #142640 }
+.cloud-access-header > div {
+  width: min(calc(100% - 32px), 1080px);
+  min-height: 88px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.cloud-access-brand { display: block; width: min(295px, calc(100% - 100px)) }
+.cloud-access-brand img { display: block; width: 100%; height: auto }
+.cloud-access-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: #1458ce;
+  color: #fff;
+  font-weight: 720;
+}
+.cloud-access-logout:hover:not(:disabled) { background: #1e64da }
+.cloud-access-header :focus-visible { outline: 2px solid #a7c8ff; outline-offset: 3px }
+.cloud-access-logout svg { width: 17px; height: 17px; flex: none }
+.cloud-access-main {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: clamp(30px, 9vh, 90px) 16px;
+}
+.cloud-access-card {
+  box-sizing: border-box;
+  width: min(100%, 590px);
+  padding: clamp(32px, 8vw, 58px);
+  border-radius: clamp(20px, 5vw, 28px);
+  background: var(--access-surface);
+  box-shadow: var(--access-shadow);
+}
+.cloud-access-symbol {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 17px;
+  background: var(--access-mark-bg);
+  color: var(--access-mark);
+}
+.cloud-access-symbol svg { width: 29px; height: 29px }
+.cloud-access-symbol[hidden] { display: none }
+.cloud-access-card h1 {
+  margin: 22px 0 10px;
+  font: 750 clamp(26px, 5vw, 38px)/1.15 Manrope, Inter, system-ui, sans-serif;
+  letter-spacing: -.035em;
+}
+.cloud-access-card p { margin: 0; max-width: 45ch; color: var(--access-muted); font-size: 15px; line-height: 1.65 }
+.cloud-access-card #cloudFeedback:not(:empty) { margin-top: 16px; font-weight: 650 }
+body.cloud-access-page .public-footer { margin: 0; padding: 18px; color: var(--access-muted); text-align: center }
+@media (max-width: 480px) {
+  .cloud-access-header > div { min-height: 72px; gap: 12px }
+  .cloud-access-logout { padding-inline: 11px }
+}

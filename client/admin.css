@@ -1,0 +1,230 @@
+.cloud-admin-profile {
+  --admin-secondary-ink: color-mix(in srgb, var(--text) 24%, var(--muted));
+  min-width: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.cloud-admin-profile h2, .cloud-admin-profile h3 { margin: 0 0 10px }
+.cloud-admin-profile p { margin-block: 0 10px }
+.cloud-admin-profile .cloud-admin-feedback:empty { display: none }
+.cloud-admin-nav, .cloud-admin-profile .cloud-actions, .cloud-admin-profile .cloud-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.cloud-admin-nav, .cloud-admin-profile .cloud-filters { margin-bottom: 14px }
+#profileView .cloud-admin-nav > button { transition-property: box-shadow, opacity, filter, translate, scale !important }
+.cloud-admin-profile button:not(.v448-clear-search, .v433-page-btn), .cloud-account-menu summary { min-height: 42px }
+.cloud-admin-profile .primary-btn,
+.cloud-admin-profile .primary-btn:hover:not(:disabled),
+.cloud-admin-nav [aria-pressed="true"],
+.cloud-admin-nav [aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--admin-accent, var(--accent-button, var(--accent)));
+  color: var(--accent-on, #fff);
+}
+html:is([data-theme="dark"], [data-theme="black"]):is([data-accent-theme="red"], [data-accent-theme="pink"]) {
+  --admin-accent: color-mix(in srgb, var(--accent-button, var(--accent)) 85%, #000);
+}
+html:is([data-theme="dark"], [data-theme="black"]):is([data-accent-theme="red"], [data-accent-theme="pink"])
+  .cloud-admin-profile .primary-btn:not(:disabled) {
+  background: var(--admin-accent) !important;
+  color: #fff !important;
+}
+html:is([data-theme="dark"], [data-theme="black"]):is([data-accent-theme="red"], [data-accent-theme="pink"])
+  #profileView .account-tabs [data-account-tab="administracao"].active {
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+}
+.cloud-admin-profile :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+.cloud-admin-profile .cloud-card, .cloud-admin-profile .cloud-account, .cloud-metrics li {
+  padding: clamp(12px, 3vw, 20px);
+  background: var(--surface);
+  border-radius: 12px;
+}
+.cloud-admin-profile .cloud-account, .cloud-metrics li { background: var(--surface-soft) }
+.cloud-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cloud-metrics strong { display: block; font-size: 24px }
+.cloud-accounts { display: grid; gap: 12px }
+.cloud-admin-pinned { margin-block: 4px 16px }
+.cloud-admin-profile :is(.cloud-admin-pinned, .v433-pagination)[hidden] { display: none }
+.cloud-admin-profile .cloud-account[data-pinned="true"] {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-soft));
+}
+.cloud-account-identity {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cloud-account-identity div { min-width: 0 }
+.cloud-account-identity h3, .cloud-account-identity p { margin: 0 }
+.cloud-account-identity h3 { font-size: .98rem; line-height: 1.35 }
+.cloud-account-identity p { margin-top: 3px; color: var(--admin-secondary-ink); font-size: .83rem }
+.cloud-admin-self { display: inline-block; margin-inline-start: 8px; color: var(--admin-secondary-ink); font-size: .72rem; font-weight: 650 }
+.cloud-admin-avatar, .cloud-account-menu summary { display: grid; place-items: center; width: 42px; border-radius: 50% }
+.cloud-admin-avatar { height: 42px; background: var(--admin-accent, var(--accent-button, var(--accent))); color: var(--accent-on, #fff); font-weight: 800 }
+.cloud-admin-status {
+  justify-self: start;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: .75rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.cloud-admin-status[data-status="pending"] { color: light-dark(#624700, #ffe59b); background: light-dark(#fff0ba, #483610) }
+.cloud-admin-status[data-status="approved"] { color: light-dark(#155333, #a8edc5); background: light-dark(#dbf5e6, #173c2b) }
+.cloud-admin-status:is([data-status="rejected"], [data-status="revoked"]) { color: light-dark(#8b2033, #ffc1c8); background: light-dark(#ffe6ea, #502532) }
+.cloud-admin-status[data-status="suspended"] { color: light-dark(#743c13, #ffd5ab); background: light-dark(#ffead7, #4c2d18) }
+.cloud-admin-status[data-status="administrator"] { color: light-dark(#5f318f, #e7caff); background: light-dark(#f0e5fa, #412b5c) }
+.cloud-account-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.cloud-account-detail-group {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+.cloud-account-detail-group h4 { margin: 0 0 8px; color: var(--text); font-size: .77rem; line-height: 1.25 }
+.cloud-account-detail-group dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 102px), 1fr));
+  gap: 7px 11px;
+  margin: 0;
+}
+.cloud-account-detail-group dt { color: var(--admin-secondary-ink); font-size: .73rem }
+.cloud-account-detail-group dd { margin: 2px 0 0; font-size: .79rem; font-weight: 650; font-variant-numeric: tabular-nums }
+.cloud-admin-profile .v433-page-btn svg { width: 16px; height: 16px }
+.cloud-admin-profile .v433-page-btn[aria-current] { cursor: default }
+.cloud-account-menu { position: relative }
+.cloud-account-menu summary { cursor: pointer; list-style: none; background: var(--surface); color: var(--text) }
+.cloud-account-menu summary::-webkit-details-marker { display: none }
+.cloud-account-menu svg { width: 20px; height: 20px }
+.cloud-account-menu .cloud-actions {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: min(220px, 75vw);
+  display: grid;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.cloud-admin-profile label { display: grid; gap: 4px; font-size: .84rem; font-weight: 650 }
+.cloud-admin-profile :is(input, select, textarea) {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.cloud-admin-profile select {
+  appearance: none;
+  padding-inline-end: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237b8daa' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.7'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 11px center;
+  background-repeat: no-repeat;
+  background-size: 15px;
+}
+.cloud-admin-search { display: grid; position: relative }
+.cloud-admin-search > :is(input, svg) { grid-area: 1 / 1 }
+.cloud-admin-search input { width: 100%; padding-inline-start: 36px }
+.cloud-admin-search > svg {
+  align-self: center;
+  justify-self: start;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 12px;
+  z-index: 1;
+  color: var(--muted);
+  pointer-events: none;
+}
+.cloud-admin-profile .cloud-qr { display: block; width: 180px; padding: 8px; background: #fff; border-radius: 8px }
+.cloud-admin-profile .cloud-totp-key { font-family: ui-monospace, monospace }
+.cloud-admin-profile #totpCode { display: block; margin: 6px 0 12px }
+.cloud-admin-profile .cloud-timeline {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cloud-history-entry {
+  padding: clamp(12px, 2vw, 18px);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+.cloud-history-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  row-gap: 3px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.cloud-admin-profile .cloud-history-heading h3 { margin: 0; font-size: .95rem; line-height: 1.3 }
+.cloud-history-heading time { color: var(--admin-secondary-ink); font-size: .78rem; font-variant-numeric: tabular-nums }
+.cloud-history-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 10px 0 0;
+}
+@media (min-width: 1100px) {
+  .cloud-history-details:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, minmax(5.5rem, .65fr)) }
+}
+.cloud-history-details dt { color: var(--admin-secondary-ink); font-size: .73rem }
+.cloud-history-details dd { margin: 3px 0 0; font-size: .85rem; font-weight: 650 }
+.cloud-history-details .cloud-admin-status { display: inline-block }
+.cloud-admin-profile .cloud-history-reason {
+  display: grid;
+  gap: 3px;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--admin-secondary-ink);
+  font-size: .8rem;
+}
+.cloud-history-reason strong { color: var(--text); font-size: .73rem }
+.cloud-history-empty { color: var(--admin-secondary-ink) }
+dialog.cloud-admin-profile {
+  width: min(450px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+dialog.cloud-admin-profile::backdrop { background: #091323a0 }
+dialog.cloud-admin-profile label + label { margin-top: 8px }
+dialog.cloud-admin-profile .cloud-actions { justify-content: end; margin-top: 12px }
+@media (max-width: 560px) {
+  .cloud-admin-profile .cloud-filters label { flex: 1 1 120px; min-width: 0 }
+  .cloud-admin-profile .cloud-filters label:first-child { flex-basis: 100% }
+  .cloud-account-identity { grid-template-columns: 42px minmax(0, 1fr) auto }
+  .cloud-account-identity .cloud-admin-status { grid-column: 2; justify-self: start }
+  .cloud-account-identity .cloud-account-menu { grid-column: 3; grid-row: 1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-admin-profile :is(button, summary) { transition: none; transform: none }
+}

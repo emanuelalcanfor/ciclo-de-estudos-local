@@ -1,0 +1,127 @@
+.cloud-sync[hidden], .cloud-sync [hidden] { display: none }
+.cloud-sync {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  z-index: 10000;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 12px 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.cloud-sync div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+@media (max-width: 900px) {
+  .cloud-sync {
+    inset: auto 12px calc(89px + env(safe-area-inset-bottom, 0px));
+    margin-inline: auto;
+    max-height: calc(100dvh - 170px - env(safe-area-inset-bottom, 0px));
+    overflow: auto;
+  }
+  html #toast.toast {
+    bottom: calc(89px + env(safe-area-inset-bottom, 0px) + var(--cloud-sync-offset, 0px));
+  }
+}
+.cloud-password { position: relative; display: block; width: 100% }
+.cloud-password input { padding-right: 48px !important }
+#profileView #localPasswordForm .cloud-password-toggle {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 50% 2px auto auto;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  color: var(--muted);
+  -webkit-tap-highlight-color: transparent;
+  transition: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#profileView #localPasswordForm .cloud-password-toggle:hover { color: var(--accent-strong) }
+#localPasswordForm .cloud-password-toggle svg { width: 19px; height: 19px; pointer-events: none }
+@media (min-width: 601px) {
+  #localPasswordForm .v451-profile-form-grid > label:last-child { grid-column: 2 }
+}
+
+#cloudProfileMenu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(214px, calc(100vw - 24px));
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 34px color-mix(in srgb, #000 22%, transparent);
+}
+#cloudProfileMenu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  text-align: start;
+}
+#cloudProfileMenu button:hover { background: var(--surface-soft) }
+#cloudProfileMenu svg, #localLogout svg { width: 18px; height: 18px; flex: 0 0 18px }
+#cloudProfileMenu #cloudProfileOpen svg { color: var(--accent-strong) }
+#cloudProfileMenu #cloudProfileLogout, #profileView #localLogout {
+  --profile-exit-ink: light-dark(#a22235, #ffb5be);
+  --profile-exit-surface: light-dark(#fcecf0, #45212b);
+  color: var(--profile-exit-ink);
+}
+#profileView #localLogout {
+  min-height: 44px;
+  flex: none;
+  border-color: transparent;
+  background: var(--profile-exit-surface);
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  #profileView .account-exit { display: grid; justify-items: start }
+}
+#cloudProfileMenu #cloudProfileLogout:hover { background: var(--profile-exit-surface) }
+#profileView #localLogout:hover { background: color-mix(in srgb, var(--profile-exit-ink) 9%, var(--profile-exit-surface)) }
+[popovertarget="cloudProfileMenu"].v452-profile-top .v441-profile-chevron {
+  transform: rotate(90deg);
+  transform-origin: center;
+  transition: transform .18s ease;
+}
+[popovertarget="cloudProfileMenu"].v452-profile-top[aria-expanded="true"] .v441-profile-chevron { transform: rotate(-90deg) }
+html[data-motion-effective="reduce"] [popovertarget="cloudProfileMenu"].v452-profile-top .v441-profile-chevron { transition: none }
+@media (prefers-reduced-motion: reduce) {
+  [popovertarget="cloudProfileMenu"].v452-profile-top .v441-profile-chevron { transition: none }
+}
+@media (max-width: 700px) {
+  #v451WorkspaceBar .v441-profile-entry[popovertarget="cloudProfileMenu"] {
+    width: 51px !important;
+    min-width: 51px !important;
+    max-width: 51px !important;
+    gap: 2px !important;
+    border-radius: 99px !important;
+  }
+  #v451WorkspaceBar .v441-profile-entry[popovertarget="cloudProfileMenu"] .v441-profile-chevron {
+    display: block !important;
+    width: 12px;
+    height: 12px;
+    flex-basis: 12px;
+  }
+}
+.cloud-sync-dialog { max-width: min(440px, calc(100% - 32px)); margin: auto; padding: 20px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px }
+.cloud-sync-dialog::backdrop { background: #101927aa }
+.cloud-sync-dialog div { display: grid; gap: 8px; margin-block: 12px }
