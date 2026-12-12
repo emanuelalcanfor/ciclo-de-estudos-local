@@ -14,7 +14,12 @@
 }
 .cloud-sync div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
 @media (max-width: 900px) {
-  .cloud-sync { inset: 76px 12px auto; max-width: min(420px, calc(100% - 24px)); margin-left: auto }
+  .cloud-sync {
+    inset: auto 12px calc(89px + env(safe-area-inset-bottom, 0px));
+    margin-inline: auto;
+    max-height: calc(100dvh - 110px - env(safe-area-inset-bottom, 0px));
+    overflow: auto;
+  }
 }
 .cloud-password { position: relative; display: block; width: 100% }
 .cloud-password input { padding-right: 48px !important }

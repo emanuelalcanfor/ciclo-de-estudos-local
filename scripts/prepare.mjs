@@ -88,6 +88,19 @@ study = required(study, 'Os registros ficam separados por perfil, mas não são 
 study = required(study, '<strong>Acesso local</strong>', '<strong>Acesso privado</strong>');
 study = required(study, '<strong>Conta local ativa</strong>', '<strong>Conta aprovada</strong>');
 study = required(study, '<small>Validade</small><strong>Não se aplica</strong>', '<small>Sessão</small><strong>Ativa</strong>');
+study = required(study, 'Dados salvos neste dispositivo', 'Sincronização automática');
+study = required(study, 'O e-mail identifica seu cadastro neste navegador. Não há verificação nem envio de mensagens.',
+  'Seu e-mail confirmado identifica sua conta.');
+study = required(study, 'Os dados ainda não são sincronizados entre computadores. Faça backup antes de limpar o navegador.',
+  'Seus estudos são sincronizados entre os dispositivos em que você entra. Exporte um backup para guardar uma cópia.');
+study = required(study, 'Retornar à tela de login. Seus registros locais são preservados.',
+  'Retornar à tela de login. Seus registros sincronizados são preservados.');
+study = required(study, 'As informações ficam neste navegador. Antes de reiniciar um ciclo ou apagar registros, exporte uma cópia de segurança.',
+  'Os dados são sincronizados com sua conta. Antes de reiniciar um ciclo ou apagar registros, exporte uma cópia de segurança.');
+study = required(study, 'As alterações aparecem imediatamente e ficam salvas neste navegador.',
+  'As alterações aparecem imediatamente e são sincronizadas com sua conta.');
+study = required(study, 'Suas alterações são salvas automaticamente neste navegador', 'Suas alterações são sincronizadas automaticamente');
+study = required(study, 'Os eventos são salvos automaticamente neste navegador', 'Os eventos são sincronizados automaticamente');
 study = study.replaceAll('Perfil local', 'Perfil de estudos');
 study = study.replace('Importar este backup substituirá os dados atuais do Ciclo de Estudos pelos dados contidos no arquivo selecionado.',
   'Ao confirmar, você associa o arquivo à conta atual e substitui os dados de estudos na nuvem. Use somente um backup da sua própria conta.');

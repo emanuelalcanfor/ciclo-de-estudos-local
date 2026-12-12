@@ -45,3 +45,9 @@ Conta criada pelo módulo local em perfil isolado. Tema e sessão persistiram ap
 - O SMTP de produção entregou confirmação e recuperação com link e código. A conta fictícia confirmou o cadastro, redefiniu a senha e entrou com a nova senha. O intervalo do teste não registrou erro SMTP 535.
 - O titular confirmou a própria conta. O provisionamento inicial registrou a aprovação e atribuiu a única função administrativa no Supabase de produção. A migração de proteção do administrador foi aplicada a esse banco. Os testes automatizados cobriram as operações administrativas e as restrições diretas sobre a autorização e a identidade.
 - A ativação do TOTP pelo titular e a validação da sessão administrativa com segundo fator estão pendentes antes da promoção definitiva na Vercel.
+
+## Referência visual oficial · 12/12/2026
+
+- O `estudos.html` na raiz é a referência visual aprovada para a área de estudos. O Next.js gera essa área a partir do arquivo, com adaptações para sessão, sincronização e administração. O arquivo de referência foi preservado byte por byte.
+- O aviso de sincronização em telas estreitas passou a aparecer acima da navegação inferior, na mesma região dos avisos da referência. Os textos sobre conta e armazenamento na edição Next.js descrevem o e-mail confirmado e a sincronização da edição privada.
+- O Chromium comparou dez telas em seis combinações de largura e tema com dados fictícios. As capturas de painel, configuração e aparência coincidiram no estado sem avisos nas três dimensões de referência. O perfil tem textos próprios da conta em nuvem. O teste de reenvio mediu a posição do aviso no celular e confirmou a ação de tentar novamente.

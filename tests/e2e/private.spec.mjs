@@ -172,6 +172,7 @@ test.describe('Supabase real de homologação', () => {
     await login(page, 'alpha');
     await expect(page).toHaveURL(area);
     await step(page, 'settings');
+    await page.setViewportSize({ width: 390, height: 844 });
     let mutation;
     const studyEndpoint = /\/api\/study$/;
     await page.route(studyEndpoint, async route => {
@@ -182,6 +183,13 @@ test.describe('Supabase real de homologação', () => {
     await page.locator('#newSubjectName').fill(subject);
     await page.locator('#addSubjectForm button[type=submit]').click();
     await expect(page.locator('.cloud-sync [role=status]')).toContainText('Sincronização pendente');
+    const notice = await page.locator('.cloud-sync').boundingBox();
+    const navigation = await page.locator('#cicloMobileNavigation').boundingBox();
+    expect(notice).not.toBeNull();
+    expect(navigation).not.toBeNull();
+    const clearance = navigation.y - (notice.y + notice.height);
+    expect(clearance).toBeGreaterThanOrEqual(0);
+    expect(clearance).toBeLessThanOrEqual(32);
     expect(mutation).toBeTruthy();
     await page.unroute(studyEndpoint);
     const outgoing = page.waitForRequest(request => studyEndpoint.test(request.url()) && request.method() === 'POST');
@@ -190,6 +198,7 @@ test.describe('Supabase real de homologação', () => {
     expect((await outgoing).postDataJSON().mutation).toBe(mutation);
     await saved;
     await expect(page.locator('.cloud-sync [role=status]')).toContainText('Alterações sincronizadas');
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.reload();
     await step(page, 'settings');
     await expect(page.locator('.subject-row-name').filter({ hasText: subject })).toHaveCount(1);
