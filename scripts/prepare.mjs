@@ -173,16 +173,35 @@ const footer = '<footer class="public-footer">© 2026 Ciclo de Estudos · Planej
 const login = nonce(`${entryHead}<style>${loginCss}</style></head><body><main id="app" class="stageBody"></main>${footer}
 <script>${shared}\n${baseLogin}\n${loginScript}</script></body></html>`);
 
-function portal(script, content, rootClass = '') {
-  return nonce(`${entryHead}<style>${accountCss}</style></head><body>
-    <main class="cloud-portal ${rootClass}">
-    <header class="cloud-header"><a href="/estudos"><img src="${brand}" alt="Ciclo de Estudos"></a>
-    <button class="inlinebtn" id="cloudLogout" type="button">Sair</button></header>
-    ${content}<p id="cloudFeedback" aria-live="polite"></p></main>${footer}
-    <script>const model = @@MODEL@@;\n${shared}\n${script}</script></body></html>`);
-}
+const solidIcon = path => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="${path}" clip-rule="evenodd"/></svg>`;
+const userIcon = solidIcon('M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM4 19a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1Z');
+const logoutIcon = solidIcon('M5 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6a1 1 0 1 0 0-2H5V5h6a1 1 0 1 0 0-2H5Zm11.29 4.29a1 1 0 0 1 1.42 0l4 4a1 1 0 0 1 0 1.42l-4 4a1 1 0 0 1-1.42-1.42L18.59 13H9a1 1 0 1 1 0-2h9.59l-2.3-2.29a1 1 0 0 1 0-1.42Z');
+const statusIcon = solidIcon('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5a1 1 0 1 0-2 0v5c0 .34.17.65.45.83l3 2a1 1 0 1 0 1.1-1.66L13 11.46V7Z');
+const account = nonce(`${entryHead}<style>${accountCss}</style></head><body class="cloud-access-page">
+  <header class="cloud-access-header"><div>
+    <img src="${brand}" width="2048" height="419" alt="Ciclo de Estudos">
+    <button class="cloud-access-logout" id="cloudLogout" type="button">${logoutIcon}Sair</button>
+  </div></header>
+  <main class="cloud-access-main"><section class="cloud-access-card" aria-labelledby="statusHeading">
+    <span class="cloud-access-symbol">${statusIcon}</span>
+    <h1 id="statusHeading">Seu acesso</h1><p id="statusCopy"></p>
+    <p id="cloudFeedback" role="status"></p>
+  </section></main>${footer}
+  <script>const model = @@MODEL@@;\n${shared}\n${accountScript}</script></body></html>`);
 
-const account = portal(accountScript, '<section class="cloud-card" aria-labelledby="statusHeading"><h1 id="statusHeading">Seu acesso</h1><p id="statusCopy"></p></section>');
+study = required(study, 'aria-label="Abrir meu perfil" title="Abrir configurações do perfil"',
+  'aria-label="Menu da conta" title="Menu da conta" popovertarget="cloudProfileMenu"');
+study = required(study, /(<button\b[^>]*\bpopovertarget="cloudProfileMenu"[^>]*>[\s\S]*?<\/button>)/,
+  `$1<div id="cloudProfileMenu" class="cloud-profile-menu" popover>
+    <button id="cloudProfileOpen" type="button" popovertarget="cloudProfileMenu" popovertargetaction="hide">${userIcon}Meu perfil</button>
+    <button id="cloudProfileLogout" class="cloud-profile-logout" type="button" popovertarget="cloudProfileMenu" popovertargetaction="hide">${logoutIcon}Sair</button>
+  </div>`);
+study = required(study, `document.querySelectorAll('[data-v441-profile-open]').forEach(button => button.addEventListener('click',`,
+  `document.querySelectorAll('#cloudProfileOpen').forEach(button => button.addEventListener('click',`);
+study = required(study, `const target=document.querySelector('[data-v441-profile-open]')`,
+  `const target=document.querySelector('#cloudProfileOpen')`);
+study = required(study, '<button class="secondary-btn" id="localLogout" type="button">Sair</button>',
+  `<button class="secondary-btn cloud-profile-logout" id="localLogout" type="button">${logoutIcon}Sair da conta</button>`);
 
 study = required(study, /<script id="ciclo-local-auth">[\s\S]*?<\/script>/,
   '<script src="/api/bootstrap.js"></script><script>if (!window.CicloStorage) { document.documentElement.style.display = "none"; location.replace("/acesso"); }</script>');

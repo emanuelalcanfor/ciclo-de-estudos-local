@@ -324,11 +324,34 @@ document.addEventListener('DOMContentLoaded', () => {
       toggle.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
       toggle.setAttribute('aria-pressed', String(show));
     });
+    toggle.className = 'cloud-password-toggle';
     toggle.setAttribute('aria-label', 'Mostrar senha');
     toggle.setAttribute('aria-pressed', 'false');
     toggle.innerHTML = icons[0];
     wrapper.append(input, toggle);
   });
+  const profileMenu = document.querySelector('#cloudProfileMenu');
+  const profileTrigger = document.querySelector('[popovertarget="cloudProfileMenu"]');
+  if (profileMenu && profileTrigger) {
+    const position = () => {
+      const trigger = profileTrigger.getBoundingClientRect();
+      profileMenu.style.top = `${trigger.bottom + 8}px`;
+      profileMenu.style.right = `${Math.max(12, document.documentElement.clientWidth - trigger.right)}px`;
+    };
+    profileMenu.addEventListener('beforetoggle', event => {
+      if (event.newState === 'open') position();
+    });
+    window.addEventListener('resize', () => {
+      if (profileMenu.matches(':popover-open')) position();
+    });
+    window.addEventListener('scroll', () => {
+      if (!profileMenu.matches(':popover-open')) return;
+      const trigger = profileTrigger.getBoundingClientRect();
+      if (trigger.bottom <= 0 || trigger.top >= window.innerHeight) profileMenu.hidePopover();
+      else position();
+    }, { passive: true });
+    document.querySelector('#cloudProfileLogout').addEventListener('click', logout);
+  }
   document.querySelector('[data-cloud-reload]')?.addEventListener('click', () => location.reload());
   document.addEventListener('click', event => {
     if (event.target.closest('[data-cloud-external]')) event.stopPropagation();

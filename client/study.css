@@ -26,17 +26,76 @@
 }
 .cloud-password { position: relative; display: block; width: 100% }
 .cloud-password input { padding-right: 48px !important }
-.cloud-password button {
+#localPasswordForm .cloud-password-toggle {
+  appearance: none;
   display: grid;
   place-items: center;
   position: absolute;
-  inset: 50% 6px auto auto;
+  inset: 50% 2px auto auto;
   transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent !important;
+  color: var(--muted);
+  box-shadow: none !important;
 }
-.cloud-password svg { width: 18px; height: 18px }
+#localPasswordForm .cloud-password-toggle:hover { color: var(--accent-strong) }
+#localPasswordForm .cloud-password-toggle svg { width: 19px; height: 19px; pointer-events: none }
+@media (min-width: 601px) {
+  #localPasswordForm .v451-profile-form-grid > label:last-child { grid-column: 2 }
+}
+
+#cloudProfileMenu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(214px, calc(100vw - 24px));
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 34px color-mix(in srgb, #000 22%, transparent);
+}
+#cloudProfileMenu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  text-align: start;
+}
+#cloudProfileMenu button:hover { background: var(--surface-soft) }
+#cloudProfileMenu svg, #localLogout svg { width: 18px; height: 18px; flex: 0 0 18px }
+#cloudProfileMenu #cloudProfileOpen svg { color: var(--accent-strong) }
+#cloudProfileMenu #cloudProfileLogout, #profileView #localLogout {
+  --profile-exit-ink: light-dark(#a22235, #ffb5be);
+  --profile-exit-surface: light-dark(#fcecf0, #45212b);
+  color: var(--profile-exit-ink);
+}
+#profileView #localLogout {
+  min-height: 44px;
+  flex: none;
+  border-color: transparent;
+  background: var(--profile-exit-surface);
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  #profileView .account-exit { display: grid; justify-items: start }
+}
+#cloudProfileMenu #cloudProfileLogout:hover { background: var(--profile-exit-surface) }
+#profileView #localLogout:hover { background: color-mix(in srgb, var(--profile-exit-ink) 9%, var(--profile-exit-surface)) }
+[popovertarget="cloudProfileMenu"].v452-profile-top .v441-profile-chevron { transform: rotate(90deg) }
 .cloud-sync-dialog { max-width: min(440px, calc(100% - 32px)); margin: auto; padding: 20px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px }
 .cloud-sync-dialog::backdrop { background: #101927aa }
 .cloud-sync-dialog div { display: grid; gap: 8px; margin-block: 12px }

@@ -8,6 +8,7 @@ const statusCopy = {
 const [heading, copy] = statusCopy[model.status] || statusCopy.forbidden;
 document.querySelector('#statusHeading').textContent = heading;
 document.querySelector('#statusCopy').textContent = copy;
+document.querySelector('.cloud-access-symbol').hidden = model.status !== 'pending';
 document.querySelector('#cloudLogout').addEventListener('click', async event => {
   const button = event.currentTarget;
   button.disabled = true;

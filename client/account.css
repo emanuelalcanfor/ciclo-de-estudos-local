@@ -1,59 +1,89 @@
-body[data-cloud-theme="dark"], body[data-cloud-theme="black"] {
-  background: #101927;
-  color: #ecf3ff;
-  --surface: #172438;
-  --surface-2: #21314a;
-  --ink: #ecf3ff;
-  --line: #415472;
-  --sub: #becde2;
-  color-scheme: dark;
+body.cloud-access-page {
+  --access-bg: #eef4fc;
+  --access-surface: #fff;
+  --access-ink: #142641;
+  --access-muted: #52657e;
+  --access-mark: #0c53ce;
+  --access-mark-bg: #e9f1ff;
+  --access-shadow: 0 22px 64px #193a7017;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: radial-gradient(ellipse at 50% 0%, var(--access-mark-bg), transparent 64%), var(--access-bg);
+  color: var(--access-ink);
 }
-body[data-cloud-theme="black"] { background: #06090e; --surface: #10151d; --surface-2: #1a2532 }
-body:is([data-cloud-theme="dark"], [data-cloud-theme="black"]) .public-footer { color: var(--sub) }
-.cloud-portal { width: min(100% - 32px, 1044px); margin: 28px auto; min-height: calc(100dvh - 120px); color: var(--ink) }
-.cloud-header { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 24px }
-.cloud-header img { display: block; width: 140px; max-height: 80px; object-fit: contain; background: #112b52; border-radius: 12px }
-.cloud-card, .cloud-metrics li, .cloud-account {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: clamp(16px, 3vw, 28px);
-  margin-bottom: 16px;
-  overflow-wrap: anywhere;
+@media (prefers-color-scheme: dark) {
+  body.cloud-access-page {
+    --access-bg: #101927;
+    --access-surface: #19283d;
+    --access-ink: #edf4ff;
+    --access-muted: #becde2;
+    --access-mark: #a7c8ff;
+    --access-mark-bg: #23406a;
+    --access-shadow: 0 22px 64px #0004;
+  }
 }
-.cloud-card h2, .cloud-account h3 { margin: 0 0 12px }
-.cloud-portal label, .cloud-dialog label { display: grid; align-content: end; gap: 5px; font-weight: 650; font-size: 13px }
-.cloud-portal input, .cloud-portal select, .cloud-dialog textarea {
-  min-height: 42px; max-width: 100%; padding: 8px 12px; border: 1px solid var(--line);
-  border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit;
+.cloud-access-header { background: #142640 }
+.cloud-access-header > div {
+  width: min(calc(100% - 32px), 1080px);
+  min-height: 88px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
 }
-.cloud-portal select {
-  appearance: none;
-  padding-right: 34px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%236b82a0' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-position: right 12px center;
-  background-repeat: no-repeat;
+.cloud-access-header img { display: block; width: min(295px, calc(100% - 100px)); height: auto }
+.cloud-access-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: #1458ce;
+  color: #fff;
+  font-weight: 720;
 }
-.cloud-portal button, .cloud-dialog button { min-height: 42px; padding: 8px 14px; border-radius: 9px; font-size: 13px }
-.cloud-portal .inlinebtn, .cloud-dialog .inlinebtn { --accent-button: #087575; --accent-button-hover: #065c5d }
-.cloud-portal button:disabled { opacity: .55; cursor: default }
-.cloud-portal :focus-visible, .cloud-dialog :focus-visible { outline: 2px solid #4285ed; outline-offset: 2px }
-.cloud-secondary { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line) }
-.cloud-actions, .cloud-filters { display: flex; align-items: end; gap: 8px 12px; flex-wrap: wrap }
-.cloud-filters { margin-bottom: 16px }
-.cloud-metrics { padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; list-style: none }
-.cloud-metrics li { margin: 0; font-size: 13px }
-.cloud-metrics strong { display: block; font-size: 24px }
-.cloud-account { padding: 16px; margin-top: 10px }
-.cloud-account p { margin-top: 0 }
-.cloud-account dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 10px }
-.cloud-account dt { color: var(--sub); font-size: 12px }
-.cloud-account dd { margin: 3px 0 0; font-size: 13px; font-weight: 650 }
-.cloud-timeline { padding-left: 20px; margin-bottom: 0 }
-.cloud-timeline li + li { margin-top: 8px }
-.cloud-dialog { width: min(100% - 32px, 440px); color: var(--ink); margin: auto; max-height: calc(100dvh - 32px) }
-.cloud-dialog::backdrop { background: #091323a0 }
-.cloud-dialog .cloud-actions { justify-content: flex-end }
-.cloud-qr { display: block; width: 180px; max-width: 100%; background: white; padding: 8px; border-radius: 8px }
-.cloud-totp-key { font-family: ui-monospace, monospace }
-.cloud-card #totpCode { display: block; margin: 6px 0 12px }
+.cloud-access-logout:hover:not(:disabled) { background: #1e64da }
+.cloud-access-logout:focus-visible { outline: 2px solid #a7c8ff; outline-offset: 3px }
+.cloud-access-logout svg { width: 17px; height: 17px; flex: none }
+.cloud-access-main {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: clamp(30px, 9vh, 90px) 16px;
+}
+.cloud-access-card {
+  box-sizing: border-box;
+  width: min(100%, 590px);
+  padding: clamp(32px, 8vw, 58px);
+  border-radius: clamp(20px, 5vw, 28px);
+  background: var(--access-surface);
+  box-shadow: var(--access-shadow);
+}
+.cloud-access-symbol {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 17px;
+  background: var(--access-mark-bg);
+  color: var(--access-mark);
+}
+.cloud-access-symbol svg { width: 29px; height: 29px }
+.cloud-access-symbol[hidden] { display: none }
+.cloud-access-card h1 {
+  margin: 22px 0 10px;
+  font: 750 clamp(26px, 5vw, 38px)/1.15 Manrope, Inter, system-ui, sans-serif;
+  letter-spacing: -.035em;
+}
+.cloud-access-card p { margin: 0; max-width: 45ch; color: var(--access-muted); font-size: 15px; line-height: 1.65 }
+.cloud-access-card #cloudFeedback:not(:empty) { margin-top: 16px; font-weight: 650 }
+body.cloud-access-page .public-footer { margin: 0; padding: 18px; color: var(--access-muted); text-align: center }
+@media (max-width: 480px) {
+  .cloud-access-header > div { min-height: 72px; gap: 12px }
+  .cloud-access-logout { padding-inline: 11px }
+}
