@@ -36,10 +36,12 @@ test('administração integrada em três temas e nove paletas com dados sintéti
   });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/estudos?view=profile&tab=administracao');
   await expect(page.locator('[data-account-tab=administracao]')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Contas', exact: true }).click();
+  const accountsTab = page.getByRole('button', { name: 'Contas', exact: true });
+  await accountsTab.click();
+  expect(await accountsTab.evaluate(button => getComputedStyle(button).transitionProperty)).toBe('box-shadow, opacity, filter, translate, scale');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.getByText(account.email, { exact: true })).toBeVisible();
   await expect(page.locator('.cloud-admin-pinned article')).toContainText('Administrador');
   await expect(page.locator('.cloud-admin-pinned article')).not.toContainText('Autorizado');
