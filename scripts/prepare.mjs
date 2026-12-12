@@ -29,7 +29,7 @@ let study = splitImages(studies);
 const brand = entryBody.match(/const BRAND_IMAGES=\{"blue":"([^"]+)"/)?.[1];
 if (!brand) throw new Error('Logotipo da entrada não encontrado.');
 const symbols = study.match(/const V443_SYMBOL_IMAGES = (\{[^\n]+\});/)?.[1];
-const blueFavicon = symbols && JSON.parse(symbols).blue;
+const blueFavicon = symbols && JSON.parse(symbols).blue?.light;
 if (!blueFavicon?.startsWith('/ciclo-assets/')) throw new Error('Símbolo azul dos estudos não encontrado.');
 
 const entryHead = entryBody.slice(0, entryBody.indexOf('</head>')) +
