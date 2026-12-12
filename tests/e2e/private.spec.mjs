@@ -172,6 +172,15 @@ test.describe('Supabase real de homologação', () => {
     await login(page, 'alpha');
     await expect(page).toHaveURL(area);
     await step(page, 'settings');
+    const sidebar = page.locator('#sidebarCompactBtn');
+    const sidebarSaved = page.waitForResponse(response => response.url().endsWith('/api/study') && response.ok());
+    await sidebar.click();
+    await sidebarSaved;
+    await expect(page.locator('.cloud-sync [role=status]')).toContainText('Alterações sincronizadas');
+    await sidebar.evaluate(button => { button.click(); button.click(); });
+    await expect(page.locator('.cloud-sync')).toBeHidden();
+    await sidebar.click();
+    await expect(page.locator('.cloud-sync [role=status]')).toContainText('Alterações sincronizadas');
     await page.setViewportSize({ width: 390, height: 844 });
     let mutation;
     const studyEndpoint = /\/api\/study$/;

@@ -85,6 +85,11 @@ function changed(name) {
     mark('Há alterações em outro dispositivo. Baixe este rascunho antes de recarregar.', true);
     return;
   }
+  if (desired === committed && !flight) {
+    clearTimeout(scheduled);
+    mark('');
+    return;
+  }
   mark(protectedDraft ? 'Alterações aguardando sincronização.' : 'Rascunho sem cópia nesta guia. Baixe uma cópia antes de sair.', !protectedDraft);
   schedule();
 }
