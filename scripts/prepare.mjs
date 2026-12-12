@@ -25,11 +25,15 @@ function required(source, needle, replacement) {
 
 const nonce = source => source.replace(/<script(?=[\s>])/g, '<script nonce="@@NONCE@@"');
 const entryBody = splitImages(entry);
+let study = splitImages(studies);
 const brand = entryBody.match(/const BRAND_IMAGES=\{"blue":"([^"]+)"/)?.[1];
 if (!brand) throw new Error('Logotipo da entrada não encontrado.');
+const symbols = study.match(/const V443_SYMBOL_IMAGES = (\{[^\n]+\});/)?.[1];
+const blueFavicon = symbols && JSON.parse(symbols).blue;
+if (!blueFavicon?.startsWith('/ciclo-assets/')) throw new Error('Símbolo azul dos estudos não encontrado.');
 
 const entryHead = entryBody.slice(0, entryBody.indexOf('</head>')) +
-  `<link rel="icon" href="${brand}"><style>.public-footer{color:#546779}</style>`;
+  `<link rel="icon" type="image/png" href="${blueFavicon}"><style>.public-footer{color:#546779}</style>`;
 const entryScript = entryBody.match(/<script>\s*let mode=[\s\S]*?<\/script>/)?.[0];
 if (!entryScript) throw new Error('Renderização da entrada não encontrada.');
 
@@ -70,7 +74,6 @@ function portal(script, content, rootClass = '') {
 
 const account = portal(accountScript, '<section class="cloud-card" aria-labelledby="statusHeading"><h1 id="statusHeading">Seu acesso</h1><p id="statusCopy"></p></section>');
 
-let study = splitImages(studies);
 study = required(study, /<script id="ciclo-local-auth">[\s\S]*?<\/script>/,
   '<script src="/api/bootstrap.js"></script><script>if (!window.CicloStorage) { document.documentElement.style.display = "none"; location.replace("/acesso"); }</script>');
 study = study.replace(/\blocalStorage\b/g, 'window.CicloStorage');
