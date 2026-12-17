@@ -132,3 +132,10 @@ html[data-theme][data-accent-theme] body #questionPerformanceView .tracking-pane
 html[data-theme][data-accent-theme] body #contestsView .contest-list-panel .contest-list > .contest-card {
   background: var(--surface-soft) !important;
 }
+
+#cloudProfileMenu [hidden] { display: none }
+#cloudProfileMenu [data-pwa-status] {
+  margin: 4px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}

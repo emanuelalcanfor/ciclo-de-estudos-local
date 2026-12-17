@@ -83,7 +83,7 @@ export function context(request) {
   }
   const csp = [
     "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'",
-    "object-src 'none'", "connect-src 'self'", "img-src 'self' data: blob:",
+    "object-src 'none'", "manifest-src 'self'", "connect-src 'self'", "img-src 'self' data: blob:",
     "font-src 'self' https://fonts.gstatic.com data:",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     `script-src 'nonce-${nonce}'`, "script-src-attr 'none'",

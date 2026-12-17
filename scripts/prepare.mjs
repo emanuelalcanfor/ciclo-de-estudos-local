@@ -142,7 +142,8 @@ const symbols = study.match(/const V443_SYMBOL_IMAGES = (\{[^\n]+\});/)?.[1];
 const blueFavicon = symbols && JSON.parse(symbols).blue?.light;
 if (!blueFavicon?.startsWith('/ciclo-assets/')) throw new Error('Símbolo azul dos estudos não encontrado.');
 
-const entryHead = entryBody.slice(0, entryBody.indexOf('</head>')) +
+const pwaHead = '<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/pwa/icon-180.png">';
+const entryHead = entryBody.slice(0, entryBody.indexOf('</head>')) + pwaHead +
   `<link rel="icon" type="image/png" href="${blueFavicon}"><style>.public-footer{color:#546779}</style>`;
 const entryScript = entryBody.match(/<script>\s*let mode=[\s\S]*?<\/script>/)?.[0];
 if (!entryScript) throw new Error('Renderização da entrada não encontrada.');
@@ -194,6 +195,9 @@ study = required(study, 'aria-label="Abrir meu perfil" title="Abrir configuraç�
 study = required(study, /(<button\b[^>]*\bpopovertarget="cloudProfileMenu"[^>]*>[\s\S]*?<\/button>)/,
   `$1<div id="cloudProfileMenu" class="cloud-profile-menu" popover>
     <button id="cloudProfileOpen" type="button" popovertarget="cloudProfileMenu" popovertargetaction="hide">${userIcon}Meu perfil</button>
+    <button type="button" data-pwa-install hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 3h2v9l3-3 1.4 1.4L12 16l-5.4-5.6L8 9l3 3V3ZM4 16h2v3h12v-3h2v5H4z"/></svg>Instalar aplicativo</button>
+    <button type="button" data-pwa-fullscreen hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/></svg><span data-pwa-fullscreen-label>Tela cheia</span></button>
+    <p data-pwa-status role="status" hidden></p>
     <button id="cloudProfileLogout" class="cloud-profile-logout" type="button" popovertarget="cloudProfileMenu" popovertargetaction="hide">${logoutIcon}Sair</button>
   </div>`);
 study = required(study, `document.querySelectorAll('[data-v441-profile-open]').forEach(button => button.addEventListener('click',`,
@@ -240,7 +244,7 @@ study = required(study, 'const exportedContent = JSON.stringify(state, null, 2);
   'const exportedContent = JSON.stringify(window.CicloLocal.portableBackup(state), null, 2);');
 study = required(study, "          undoSnapshot = null; redoSnapshot = null; undoLabel = ''; redoLabel = '';\n          if (previousLock)",
   "          window.CicloLocal.restorePreferences(parsed.cicloCloudPreferences);\n          undoSnapshot = null; redoSnapshot = null; undoLabel = ''; redoLabel = '';\n          if (previousLock)");
-study = required(study, '</head>', `<style>${syncCss}\n${await readFile('client/admin.css', 'utf8')}</style></head>`);
+study = required(study, '</head>', `${pwaHead}<script src="/pwa/controls.js" defer></script><style>${syncCss}\n${await readFile('client/admin.css', 'utf8')}</style></head>`);
 study = nonce(study);
 
 await Promise.all([mkdir('.generated', { recursive: true }), mkdir('public/ciclo-assets', { recursive: true })]);
