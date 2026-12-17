@@ -1,0 +1,13 @@
+.proposedAuth .local-auth-feedback[data-tone="info"]:not(:empty),
+.proposedAuth .local-auth-feedback[data-tone="success"]:not(:empty) {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eff5fc;
+  color: #223d5c;
+}
+.proposedAuth .local-auth-feedback[data-tone="success"]:not(:empty) {
+  background: #e7f5ec;
+  color: #17513a;
+}
+.proposedAuth [data-resend] { min-height: 44px; justify-self: start }
+.proposedAuth [data-resend]:disabled { color: #536478; cursor: default }

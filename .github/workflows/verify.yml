@@ -1,0 +1,108 @@
+name: Verificar
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - name: Verificar arquivos sensíveis
+        shell: bash
+        run: |
+          if git ls-files | grep -E '(^|/)(\.env($|\.)|backups/|exports/|\.vercel/)' | grep -v -E '(^|/)\.env\.example$'; then
+            exit 1
+          fi
+          if git grep -lIE 'sb_secret_[[:alnum:]_-]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[[:alnum:]_]{30,}' -- . ':!.github/workflows/verify.yml'; then
+            exit 1
+          fi
+  mail:
+    runs-on: ubuntu-latest
+    env:
+      CICLO_TEST_MAILPIT: http://127.0.0.1:54324
+      APP_URL: http://127.0.0.1:3000
+      SUPABASE_URL: http://127.0.0.1:54321
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Iniciar PostgreSQL, GoTrue e Mailpit locais
+        shell: bash
+        run: |
+          npx --yes supabase@3.5.0 start --exclude imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/ciclo-supabase.log"
+          npx --yes supabase@3.5.0 status -o env --output-format text > "$RUNNER_TEMP/ciclo-supabase.env"
+          key="$(sed -nE 's/^(PUBLISHABLE_KEY|ANON_KEY)="?([^"]+)"?$/\2/p' "$RUNNER_TEMP/ciclo-supabase.env" | head -n 1)"
+          test -n "$key"
+          echo "::add-mask::$key"
+          secret="$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))')"
+          echo "::add-mask::$secret"
+          printf '%s\n' "SUPABASE_PUBLISHABLE_KEY=$key" "RECOVERY_COOKIE_SECRET=$secret" >> "$GITHUB_ENV"
+      - run: npm run test:e2e -- tests/e2e/mail.spec.mjs
+      - name: Diagnosticar status do Auth
+        if: failure()
+        shell: bash
+        run: |
+          container="$(docker ps --filter 'name=supabase_auth_ciclo-de-estudos-privado-local' --format '{{.ID}}' | head -n 1)"
+          if [ -n "$container" ]; then
+            docker logs "$container" 2>&1 | jq -Rrc 'fromjson? | {method, path, status, error_code, msg} | select(.status != null) | del(.msg)'
+          fi
+      - name: Restaurar backup integral em banco isolado
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age >/dev/null
+          container="supabase_db_ciclo-de-estudos-privado-local"
+          work="$(mktemp -d)"
+          chmod 700 "$work"
+          docker exec -i "$container" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/backup/seed.sql
+          printf '%s\n' '#!/usr/bin/env bash' 'exec docker exec supabase_db_ciclo-de-estudos-privado-local pg_dump -U postgres -d postgres "$@"' > "$work/pg_dump"
+          chmod 700 "$work/pg_dump"
+          age-keygen -o "$work/identity" 2>/dev/null
+          export CICLO_BACKUP_RECIPIENT="$(age-keygen -y "$work/identity")"
+          export PGSERVICE=ensaio
+          export CICLO_BACKUP_DIR="$work/archive"
+          PATH="$work:$PATH" node scripts/backup-db.mjs
+          (cd "$CICLO_BACKUP_DIR" && sha256sum -c -- *.sha256)
+          docker exec "$container" createdb -U supabase_admin -T template0 ciclo_restore
+          age --decrypt -i "$work/identity" "$CICLO_BACKUP_DIR/"*.age |
+            docker exec -i "$container" pg_restore -U supabase_admin -d ciclo_restore --exit-on-error --single-transaction
+          docker exec -i "$container" psql -X -U postgres -d ciclo_restore -v ON_ERROR_STOP=1 < tests/backup/verify.sql
+      - name: Reexecutar E2E com contas sintéticas
+        shell: bash
+        run: |
+          container="supabase_db_ciclo-de-estudos-privado-local"
+          npx --yes supabase@3.5.0 db reset
+          export CICLO_TEST_PASSWORD="Aa9!$(node -e 'process.stdout.write(require("crypto").randomBytes(18).toString("hex"))')"
+          echo "::add-mask::$CICLO_TEST_PASSWORD"
+          docker exec -i "$container" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -v fixture_password="$CICLO_TEST_PASSWORD" < tests/backup/e2e-accounts.sql
+          npm run test:e2e -- tests/e2e/private.spec.mjs tests/e2e/admin-appearance.spec.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telas-sinteticas-de-homologacao
+          path: |
+            test-results/**/admin-light.png
+            test-results/**/admin-dark.png
+            test-results/**/admin-black*.png
+            test-results/**/admin-vazio.png
+            test-results/**/admin-erro.png
+            test-results/**/admin-local-*.png
+          retention-days: 7
