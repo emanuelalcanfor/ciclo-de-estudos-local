@@ -139,3 +139,57 @@ html[data-theme][data-accent-theme] body #contestsView .contest-list-panel .cont
   color: var(--muted);
   font-size: 12px;
 }
+
+/* Botões de fechar dos modais. O desenho é o mesmo em todos os temas. */
+html body button.ciclo-modal-x.ciclo-modal-x {
+  display: inline-grid !important;
+  place-items: center !important;
+  grid-template: 1fr / 1fr;
+  padding: 0 !important;
+  color: #fff !important;
+  background: #c41e26 !important;
+  border-color: #c41e26 !important;
+  border-radius: 9px;
+}
+html body button.ciclo-modal-x.ciclo-modal-x:hover {
+  background: #a71920 !important;
+  border-color: #a71920 !important;
+}
+html body button.ciclo-modal-x.ciclo-modal-x:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+html body button.ciclo-modal-x.ciclo-modal-x > svg {
+  display: block;
+  width: 22px !important;
+  height: 22px !important;
+  margin: 0;
+  fill: none !important;
+  stroke: #fff !important;
+  transform: none !important;
+  pointer-events: none;
+}
+html body button.ciclo-modal-x.ciclo-modal-x > svg > path {
+  fill: none !important;
+  stroke: #fff !important;
+  stroke-width: 1.65 !important;
+}
+
+.review-filter-progress {
+  min-inline-size: 0;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.review-filter-progress legend { padding: 0 5px; font-weight: 750; }
+.review-filter-row { display: grid; gap: 6px; padding: 8px 0; overflow-wrap: anywhere; }
+.review-filter-row .review-link-chip { justify-self: start; }
+.review-filter-row small { color: var(--muted); }
+.review-general-progress { margin: 12px 0; }
+.review-general-progress summary { cursor: pointer; color: var(--accent-strong); font-weight: 700; }
+.review-error-action { margin-top: 12px; }
+.ciclo-notebook-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ciclo-notebook-entry { margin: 0 0 12px; }
+#v451ErrorContext { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
+#v451FlashcardBack { overflow-wrap: anywhere; }
