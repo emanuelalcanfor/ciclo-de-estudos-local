@@ -133,6 +133,7 @@ function openReviewDetail(id) {
   $('#reviewDeleteSequenceBtn').onclick = () => deleteReviewSequence(id);
   $('#reviewEditSequenceBtn').onclick = () => editReviewSequence(review.groupId);
   $('#reviewCaptureError').onclick = () => v451CardEditor(null, {
-    subjectId: review.subjectId, source: review.lessonTitle || '',
+    subjectId: review.subjectId, sessionId: review.sourceSessionId,
+    studiedOn: review.sequenceStartDate, topic: review.lessonTitle || '',
   });
 }
