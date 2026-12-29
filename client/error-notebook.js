@@ -254,6 +254,7 @@ function initializeErrorNotebook() {
   $('#errorNotebookShelfBack').onclick = () => {
     notebookPage = null;
     renderFlashcardsPage();
+    $('#openFlashcardsNotebook').focus();
   };
   $('#errorNotebookDecks').addEventListener('click', event => {
     const button = event.target.closest('[data-error-subject]');

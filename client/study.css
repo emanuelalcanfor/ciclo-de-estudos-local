@@ -178,7 +178,46 @@ html body button.ciclo-modal-x.ciclo-modal-x > svg > path {
 .review-general-progress { margin: 12px 0; }
 .review-general-progress summary { cursor: pointer; color: var(--accent-strong); font-weight: 700; }
 .ciclo-notebook-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.ciclo-notebook-entry { margin: 0 0 12px; }
+#flashcardsView .ciclo-notebook-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 26px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+#flashcardsView .ciclo-notebook-entry .v451-deck-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+}
+.ciclo-notebook-entry h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(18px, 1.5vw, 22px);
+  line-height: 1.2;
+}
+.ciclo-notebook-entry p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+#flashcardsView #openFlashcardsNotebook {
+  justify-content: center;
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  #flashcardsView .ciclo-notebook-entry {
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-bottom: 22px;
+    padding: 14px;
+  }
+  #flashcardsView #openFlashcardsNotebook { grid-column: 1 / -1; }
+}
 #v451FlashcardBack { overflow-wrap: anywhere; }
 
 #v451ErrorContext:not([hidden]) { display: grid; }

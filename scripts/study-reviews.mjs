@@ -45,8 +45,18 @@ export async function prepareStudyReviews(study, required) {
   replace(/(<button[^>]*id="reviewSessionToggleBtn"[^>]*>[^<]*<\/button>)/, '$1' + notebookButton);
   replace(/(<span class="v494-launch-count"[^>]*>[^<]*<\/span>)/,
     `<div class="ciclo-notebook-actions">${notebookButton}$1</div>`);
-  replace('<div class="v451-deck-grid" id="v451DeckGrid"></div>',
-    `<div class="ciclo-notebook-entry">${notebookButton}</div><div class="v451-deck-grid" id="v451DeckGrid"></div>`);
+  replace('<div id="v451FlashcardOverview">', `$&
+    <section class="ciclo-notebook-entry" aria-labelledby="errorNotebookEntryTitle">
+      <span class="v451-deck-icon" aria-hidden="true">${notebookIcon}</span>
+      <div>
+        <h2 id="errorNotebookEntryTitle">Caderno de erros</h2>
+        <p>Registre seus erros e revise as anotações por matéria.</p>
+      </div>
+      <button type="button" class="primary-btn notebook-entry-action" id="openFlashcardsNotebook" data-open-error-notebook>
+        Abrir caderno
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+      </button>
+    </section>`);
   replace('function v451InitializeFlashcards(){',
     'function v451InitializeFlashcards(){\n        initializeErrorNotebook();');
 
