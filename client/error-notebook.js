@@ -61,7 +61,7 @@ function openErrorNotebook(subject = '', stage = null) {
   migrateErrorNotebookSchedule(v451DeckById(ERROR_NOTEBOOK_ID));
   notebookPage = { workspace: state.activeWorkspaceId, subject, reviewId: stage?.id || '' };
   setView('flashcards', true);
-  if (subject && v451DeckById(ERROR_NOTEBOOK_ID)) v451OpenDeck(ERROR_NOTEBOOK_ID);
+  if (subject) v451OpenDeck(ERROR_NOTEBOOK_ID);
   else {
     v451ActiveDeckId = null;
     v451SessionMode = false;
@@ -74,7 +74,6 @@ function openErrorNotebook(subject = '', stage = null) {
 
 function renderNotebookShelf(deck) {
   const active = activeNotebookSubjects();
-  const configured = new Set(deck?.notebookSubjects || []);
   const totals = new Map();
   for (const card of deck?.cards || []) {
     const key = card.subjectId || NOTEBOOK_UNASSIGNED;
@@ -83,49 +82,18 @@ function renderNotebookShelf(deck) {
     if (errorCardIsDue(card)) count.due++;
     totals.set(key, count);
   }
-  const subjects = active.map(subject => subject.id).filter(id => configured.has(id) || totals.has(id));
+  const subjects = active.map(subject => subject.id);
   const archived = [...totals.keys()].filter(id => !active.some(subject => subject.id === id));
   const shelf = $('#errorNotebookDecks');
   shelf.innerHTML = [...subjects, ...archived].map(id => {
     const count = totals.get(id) || { all: 0, due: 0 };
     return `<article class="panel error-subject-deck">
+      <span class="error-subject-symbol">${ERROR_NOTEBOOK_ICON}</span>
       <h3>${escapeHtml(notebookSubjectName(id))}</h3>
       <p>${archived.includes(id) ? 'Fora do ciclo ativo · ' : ''}${count.all} ${count.all === 1 ? 'anotação' : 'anotações'} · ${count.due} para revisar</p>
-      <button type="button" class="secondary-btn" data-error-subject="${escapeHtml(id)}" aria-label="Abrir baralho de ${escapeHtml(notebookSubjectName(id))}">Abrir baralho</button>
+      <button type="button" class="primary-btn error-open-deck" data-error-subject="${escapeHtml(id)}" aria-label="Abrir baralho de ${escapeHtml(notebookSubjectName(id))}">Abrir baralho <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></button>
     </article>`;
-  }).join('') || '<p>Adicione as matérias do ciclo para criar seus baralhos.</p>';
-}
-
-function addNotebookSubjects() {
-  const notebook = errorNotebookDeck();
-  const configured = new Set(notebook.notebookSubjects || []);
-  const existing = new Set([...configured, ...notebook.cards.map(card => card.subjectId)]);
-  const subjects = activeNotebookSubjects().filter(subject => !existing.has(subject.id));
-  if (!subjects.length) return showToast('Todas as matérias do ciclo ativo já estão no caderno.');
-  showReviewModal(`<h2>Adicionar baralhos por matéria</h2><form id="errorNotebookSubjectsForm">
-    <fieldset class="error-subject-options"><legend>Matérias do ciclo ativo</legend>
-    ${subjects.map(subject => `<label><input type="checkbox" name="subject" value="${escapeHtml(subject.id)}"> ${escapeHtml(subject.name)}</label>`).join('')}
-    </fieldset><button type="submit" class="primary-btn">Adicionar baralhos</button>
-  </form>`);
-  $('#errorNotebookSubjectsForm').onsubmit = event => {
-    event.preventDefault();
-    const selected = new FormData(event.currentTarget).getAll('subject');
-    if (!selected.length) return showToast('Selecione pelo menos uma matéria do ciclo.');
-    const deck = errorNotebookDeck();
-    const old = deck.notebookSubjects;
-    const created = !v451DeckById(deck.id);
-    if (created && state.flashcardDecks.length >= 100) return showToast('O limite de baralhos desta preparação foi atingido.');
-    rememberUndo('adicionar baralhos de erros');
-    if (created) state.flashcardDecks.push(deck);
-    deck.notebookSubjects = [...new Set([...configured, ...selected])];
-    if (!saveState()) {
-      deck.notebookSubjects = old;
-      if (created) state.flashcardDecks = state.flashcardDecks.filter(item => item !== deck);
-      return;
-    }
-    closeReviewModal();
-    renderFlashcardsPage();
-  };
+  }).join('') || '<p>Adicione matérias ao ciclo ativo para começar.</p>';
 }
 
 function setNotebookOptions(select, options, value) {
@@ -301,7 +269,6 @@ function initializeErrorNotebook() {
     notebookPage = null;
     renderFlashcardsPage();
   };
-  $('#errorNotebookConfigure').onclick = addNotebookSubjects;
   $('#errorNotebookDecks').addEventListener('click', event => {
     const button = event.target.closest('[data-error-subject]');
     if (button) openErrorNotebook(button.dataset.errorSubject);

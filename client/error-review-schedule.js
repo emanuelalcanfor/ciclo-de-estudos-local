@@ -36,9 +36,10 @@ function appendStudyReviewSequence({ subject, day, sessionId, title, links = [],
   const reuse = pristine && !rated ? candidate : '';
   const groupId = reuse || uid();
   const retainedReviews = reuse ? state.reviews.filter(stage => stage.groupId !== reuse) : state.reviews;
+  const stableLinks = links.map(link => ({ ...link, id: link.id || uid() }));
   state.reviews = [...retainedReviews, ...intervals.map(days => ({
     id: (reuse ? existing.find(stage => stage.intervalDays === days)?.id : '') || uid(), groupId, subjectId: subject.id, subjectName: subject.name, lessonTitle: title,
-    links: links.map(link => ({ ...link })), dueDate: addDaysToDateKey(day, days),
+    links: stableLinks.map(link => ({ ...link })), dueDate: addDaysToDateKey(day, days),
     intervalDays: days, sourceSessionId: sessionId || '', sequenceStartDate: day,
     completedAt: null, ...(notebookOnly ? { notebookOnly: true } : {}),
   }))];

@@ -1,0 +1,158 @@
+/* A mesma superfície dos dias comuns dos calendários, em cada tema. */
+html[data-theme][data-accent-theme] body :is(
+  #reviewCalendarView .review-calendar-day-card,
+  #dashboardView [aria-labelledby="metricsHeading"] .metric-card,
+  #dashboardView #pendingReviewsList .review-row,
+  #calendarView .calendar-event-card,
+  #contestsView .contest-list-panel .contest-card,
+  #questionPerformanceView [aria-labelledby="questionLogHeading"] .question-analytics-metrics > .question-summary-metric,
+  #questionPerformanceView [aria-labelledby="questionRecommendationsHeading"] .question-recommendation-card,
+  #v451StrategyPanel .v451-strategy-item
+) {
+  background: var(--ciclo-day-bg, var(--surface-soft)) !important;
+}
+
+html[data-theme] body :is(#reviewCalendarView, #dashboardView, #reviewModalHost) a.review-link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 39px;
+  max-width: 100%;
+  padding: 7px 10px 7px 12px;
+  border: 1px solid var(--accent-border, var(--line));
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--accent-strong);
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html[data-theme] body :is(#reviewCalendarView, #dashboardView, #reviewModalHost) a.review-link-chip:hover {
+  background: var(--accent-soft);
+}
+html[data-theme] body a.review-link-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.review-link-chip .review-link-external-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+}
+.review-link-chip .review-link-external-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+#reviewModalHost .review-detail-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+}
+.review-manage-sequence {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+#reviewModalHost .review-manage-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 750;
+}
+.review-manage-trigger svg {
+  width: 14px;
+  height: 14px;
+  transition: transform .16s ease;
+}
+.review-manage-trigger[aria-expanded="false"] svg { transform: rotate(180deg); }
+.review-manage-trigger[aria-expanded="false"] + .review-manage-actions { visibility: hidden; }
+.review-manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#reviewModalHost .review-detail-footer > .review-detail-tools { justify-content: flex-end; }
+#reviewModalHost #editReviewSequenceForm .edit-review-link-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+#reviewModalHost #editReviewSequenceForm .edit-review-link-tools > button {
+  min-height: 40px;
+  margin: 0;
+}
+#reviewModalHost #editReviewSequenceForm .review-modal-actions {
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+#reviewCalendarView .review-left-toolbar { flex-wrap: wrap; gap: 8px; }
+.notebook-entry-action svg { display: block; width: 17px; height: 17px; }
+html[data-theme] body #flashcardsView.is-error-notebook .v451-page-head {
+  align-items: flex-start;
+}
+html[data-theme] body #flashcardsView.is-error-notebook .v451-page-head .head-copy {
+  align-self: flex-start;
+}
+#flashcardsView #notebookPageDescription:not([hidden]) { margin-top: 7px; }
+#flashcardsView .error-subject-deck {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 12px;
+  padding: 18px;
+}
+.error-subject-deck h3 { grid-column: 1; grid-row: 1; font-size: 15px; align-self: center; }
+.error-subject-deck p { grid-column: 1 / -1; font-size: 13px; }
+.error-subject-symbol {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-border, var(--line));
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.error-subject-symbol svg { width: 18px; height: 18px; }
+.error-subject-deck .error-open-deck { grid-column: 1 / -1; margin-top: 4px; }
+
+html[data-theme] #flashcardsView #v451FlashcardDeckDetail .v454-card-list-title {
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+html[data-theme] #flashcardsView #v451FlashcardDeckDetail .v454-card-tools,
+html[data-theme] #flashcardsView #v451FlashcardDeckDetail .v454-card-bulk-actions {
+  align-items: flex-start;
+}
+@media (max-width: 760px) {
+  #flashcardsView #notebookPageDescription { display: none !important; }
+  #reviewModalHost .review-detail-footer { grid-template-columns: minmax(0, 1fr); }
+  html[data-theme] #flashcardsView #v451FlashcardDeckDetail .v454-card-list-title {
+    align-items: stretch;
+    margin-bottom: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .review-manage-trigger svg { transition: none; }
+}

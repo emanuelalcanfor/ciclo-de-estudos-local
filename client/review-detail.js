@@ -2,14 +2,49 @@ function reviewFilterKey(url) {
   return typeof url === 'string' && /^https?:\/\//i.test(url) ? normalizeExternalUrl(url) || '' : '';
 }
 
+function normalizeReviewLinks(links) {
+  if (!Array.isArray(links)) return [];
+  const ids = new Set();
+  return links.filter(link => link && typeof link === 'object').map((link, index) => {
+    let id = typeof link.id === 'string' && link.id.length > 0 && link.id.length <= 160 ? link.id : 'legacy-' + index;
+    let suffix = 0;
+    while (ids.has(id)) id = 'legacy-' + index + '-' + ++suffix;
+    ids.add(id);
+    return {
+      id, label: String(link.label || 'Questões').slice(0, 80), url: String(link.url || ''),
+    };
+  });
+}
+
+function reviewLinkRows(links) {
+  return (links || []).flatMap((link, index) => {
+    const url = reviewFilterKey(link?.url);
+    return url ? [{ url, label: link.label || 'Questões', index, linkId: link.id }] : [];
+  });
+}
+
+function reviewPointKey(url, linkId) {
+  return JSON.stringify([url, linkId ?? null]);
+}
+
+function indexedReviewPoints(entries, rows) {
+  return new Map((entries || []).map(entry => {
+    // O formato anterior guardava um único ponto por URL, associado ao primeiro botão.
+    const row = rows.find(item => item.url === entry.url && (!entry.linkId || item.linkId === entry.linkId));
+    const linkId = entry.linkId ?? row?.linkId;
+    return [reviewPointKey(entry.url, linkId), { ...entry, linkId, label: entry.label || row?.label || '' }];
+  }));
+}
+
 function normalizeReviewLinkProgress(entries) {
   if (!Array.isArray(entries)) return undefined;
   const points = new Map();
   for (const entry of entries) {
     const url = reviewFilterKey(entry?.url);
     if (!url) continue;
-    points.set(url, {
-      url,
+    const linkId = typeof entry.linkId === 'string' ? entry.linkId.slice(0, 160) || undefined : undefined;
+    points.set(reviewPointKey(url, linkId), {
+      url, linkId,
       label: typeof entry.label === 'string' ? entry.label.slice(0, 80) : '',
       point: typeof entry.point === 'string' ? entry.point.trim().slice(0, 300) : '',
       question: String(entry.question ?? '').trim().slice(0, 80),
@@ -53,27 +88,28 @@ function openReviewDetail(id) {
     .sort((a, b) => a.intervalDays - b.intervalDays || a.dueDate.localeCompare(b.dueDate));
   const earlier = sequence.slice(0, sequence.indexOf(review));
   const previous = earlier.at(-1);
-  const filters = new Map();
-  for (const link of review.links || []) {
-    const url = reviewFilterKey(link.url);
-    if (url && !filters.has(url)) filters.set(url, link.label || 'Questões');
-  }
-  const saved = new Map((review.linkProgress || []).map(entry => [entry.url, entry]));
+  const links = reviewLinkRows(review.links);
+  const saved = indexedReviewPoints(review.linkProgress, links);
   const inherited = new Map();
   for (const stage of earlier) {
-    for (const entry of stage.linkProgress || []) inherited.set(entry.url, { ...entry, from: stage.intervalDays });
+    for (const [key, entry] of indexedReviewPoints(stage.linkProgress, reviewLinkRows(stage.links))) {
+      inherited.set(key, { ...entry, from: stage.intervalDays });
+    }
   }
-  const rows = [...filters].map(([url, label], index) => {
-    const entry = saved.get(url) || inherited.get(url);
-    return { url, label, index, location: entry?.point || '', question: entry?.question || '', from: entry?.from };
+  const rows = links.map(row => {
+    const key = reviewPointKey(row.url, row.linkId);
+    const entry = saved.get(key) || inherited.get(key);
+    return { ...row, key, location: entry?.point || '', question: entry?.question || '', from: entry?.from };
   });
   const currentLocation = reviewGeneralLocation(review);
   const previousLocation = reviewGeneralLocation(previous);
-  const generalLocation = filters.size ? currentLocation : currentLocation || previousLocation;
-  const generalQuestion = review.progressQuestion ?? (!filters.size ? previous?.progressQuestion ?? '' : '');
+  const generalLocation = rows.length ? currentLocation : currentLocation || previousLocation;
+  const generalQuestion = review.progressQuestion ?? (!rows.length ? previous?.progressQuestion ?? '' : '');
   const generalRow = { label: 'Material da revisão', location: generalLocation, question: generalQuestion };
-  const archived = [...saved.values()].filter(entry => !filters.has(entry.url) && (entry.point || entry.question));
-  const hasLegacy = filters.size && (currentLocation || review.progressQuestion || previousLocation || previous?.progressQuestion);
+  const currentKeys = new Set(rows.map(row => row.key));
+  const archived = [...saved].filter(([key, entry]) => !currentKeys.has(key) && (entry.point || entry.question))
+    .map(([, entry]) => entry);
+  const hasLegacy = rows.length && (currentLocation || review.progressQuestion || previousLocation || previous?.progressQuestion);
   const table = fields => `<table class="review-progress-table">
     <thead><tr><th scope="col">Filtro ou material</th><th scope="col">Onde parei</th><th scope="col">Questão</th></tr></thead>
     <tbody>${fields.map(reviewProgressRow).join('')}</tbody>
@@ -84,7 +120,7 @@ function openReviewDetail(id) {
     <form id="reviewCompleteForm">
       <section class="review-detail-block" aria-labelledby="reviewProgressHeading">
         <h3 id="reviewProgressHeading">Progresso da revisão</h3>
-        ${table(filters.size ? rows : [generalRow])}
+        ${table(rows.length ? rows : [generalRow])}
         ${hasLegacy ? `<details class="review-general-progress"><summary>Registro anterior sem filtro</summary>
           ${previousLocation || previous?.progressQuestion ? `<p>Etapa anterior: ${escapeHtml(previousLocation)}${previous?.progressQuestion ? ' · Questão ' + previous.progressQuestion : ''}</p>` : ''}
           ${table([generalRow])}</details>` : ''}
@@ -95,17 +131,21 @@ function openReviewDetail(id) {
         <div><h3 id="reviewNotebookHeading">Caderno de erros</h3>
         <p id="reviewNotebookSummary" hidden></p></div>
         <div class="review-detail-tools">
-          <button type="button" class="secondary-btn" id="reviewStudyErrors" hidden>Revisar anotações</button>
+          <button type="button" class="primary-btn" id="reviewStudyErrors" hidden>Revisar anotações</button>
           <button type="button" class="secondary-btn" id="reviewCaptureError">Anotar erro</button>
         </div>
       </section>
       <footer class="review-detail-footer">
-        <details class="review-manage-sequence"><summary>Gerenciar sequência</summary>
-          <div>
+        <div class="review-manage-sequence">
+          <button type="button" class="review-manage-trigger" id="reviewManageSequenceBtn" aria-controls="reviewManageSequenceActions" aria-expanded="false">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 5-5 5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Gerenciar sequência
+          </button>
+          <div class="review-manage-actions" id="reviewManageSequenceActions" inert>
             <button type="button" class="secondary-btn" id="reviewEditSequenceBtn" aria-label="Editar sequência">Editar sequência</button>
             <button type="button" class="danger-btn danger-outline-action" id="reviewDeleteSequenceBtn" aria-label="Excluir sequência">Excluir sequência</button>
           </div>
-        </details>
+        </div>
         <div class="review-detail-tools">
           <button type="submit" name="reviewAction" value="save" class="secondary-btn">${CAL_V21_ICONS.save} Salvar progresso</button>
           <button type="submit" name="reviewAction" value="toggle" class="${review.completedAt ? 'secondary-btn' : 'primary-btn'}">${review.completedAt ? CAL_V21_ICONS.return + ' Reabrir revisão' : CAL_V21_ICONS.check + ' Concluir revisão'}</button>
@@ -114,6 +154,13 @@ function openReviewDetail(id) {
     </form>`);
 
   updateReviewErrorActions();
+  const manager = $('#reviewManageSequenceBtn');
+  const managementActions = $('#reviewManageSequenceActions');
+  manager.onclick = () => {
+    const wasOpen = manager.getAttribute('aria-expanded') === 'true';
+    manager.setAttribute('aria-expanded', String(!wasOpen));
+    managementActions.inert = wasOpen;
+  };
   const reviewForm = $('#reviewCompleteForm');
   function persistProgress(toggle = false, quiet = false) {
     if (!reviewForm.reportValidity()) return false;
@@ -132,7 +179,7 @@ function openReviewDetail(id) {
       const point = String(form.get(`point-${row.index}`) || '').trim().slice(0, 300);
       const questionPoint = String(form.get(`question-${row.index}`) || '').trim().slice(0, 80);
       if (point === row.location && questionPoint === row.question) continue;
-      points.set(row.url, { url: row.url, label: row.label, point, question: questionPoint });
+      points.set(row.key, { url: row.url, linkId: row.linkId, label: row.label, point, question: questionPoint });
       progressChanged = true;
     }
     if (!toggle && !progressChanged) {

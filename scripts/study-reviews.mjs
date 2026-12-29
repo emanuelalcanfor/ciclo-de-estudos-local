@@ -1,22 +1,32 @@
 import { readFile } from 'node:fs/promises';
 
 const closeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4.5 4.5 19.5 19.5M19.5 4.5 4.5 19.5"/></svg>';
-const notebookButton = '<button type="button" class="secondary-btn" data-open-error-notebook>Caderno de erros</button>';
+const notebookIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h13a2 2 0 0 1 2 2v13H6a2 2 0 1 0 0 4h14v1H6a3 3 0 0 1-3-3V4a2 2 0 0 1 2-2Zm5 5v2h5V7h-5Zm0 4v2h5v-2h-5ZM6 5h2v9H6Z" clip-rule="evenodd"/></svg>';
+const notebookButton = `<button type="button" class="primary-btn notebook-entry-action" data-open-error-notebook>${notebookIcon}Caderno de erros</button>`;
 
 export async function prepareStudyReviews(study, required) {
-  const [reviewDetail, notebook, schedule] = await Promise.all([
+  const [reviewDetail, notebook, schedule, ui] = await Promise.all([
     readFile('client/review-detail.js', 'utf8'),
     readFile('client/error-notebook.js', 'utf8'),
     readFile('client/error-review-schedule.js', 'utf8'),
+    readFile('client/review-ui.css', 'utf8'),
   ]);
   const replace = (needle, replacement) => { study = required(study, needle, replacement); };
 
   replace(/function openReviewDetail\(id\)\{[\s\S]*?(?=      async function deleteReviewSequence)/, () => reviewDetail + '\n');
-  replace('let state = loadState();', () => notebook + '\n' + schedule + '\n      let state = loadState();');
+  replace('let state = loadState();', () => 'const ERROR_NOTEBOOK_ICON = ' + JSON.stringify(notebookIcon) + ';\n' + notebook + '\n' + schedule + '\n      let state = loadState();');
   replace('progressPage: validNullableNumber(item.progressPage,1,1000000)',
     'linkProgress: normalizeReviewLinkProgress(item.linkProgress), progressPage: validNullableNumber(item.progressPage,1,1000000)');
-  replace("item.links.slice(0,10).map(link => ({label:String(link.label || 'Questões').slice(0,80), url:String(link.url || '').slice(0,1000)}))",
-    "item.links.filter(link => link && typeof link === 'object').map(link => ({label:String(link.label || 'Questões').slice(0,80), url:String(link.url || '')}))");
+  replace("Array.isArray(item.links) ? item.links.slice(0,10).map(link => ({label:String(link.label || 'Questões').slice(0,80), url:String(link.url || '').slice(0,1000)})) : []",
+    'normalizeReviewLinks(item.links)');
+  replace("const linkEntry = (label = '', url = '', placeholder = 'Ex: Questões do concurso do Banco do Nordeste') => `<div class=\"review-link-entry\">",
+    "const linkEntry = (label = '', url = '', placeholder = 'Ex: Questões do concurso do Banco do Nordeste', id = '') => `<div class=\"review-link-entry\"><input type=\"hidden\" name=\"linkId\" value=\"${escapeHtml(id)}\">");
+  replace("linkEntry(String(x.label || ''), String(x.url || ''), 'Exemplo: Questões do concurso do Banco do Nordeste')",
+    "linkEntry(String(x.label || ''), String(x.url || ''), 'Exemplo: Questões do concurso do Banco do Nordeste', x.id)");
+  replace("const urls = fd.getAll('linkUrl');\n          const links", "const urls = fd.getAll('linkUrl');\n          const ids = fd.getAll('linkId');\n          const links");
+  replace('links.push({ label, url });', 'links.push({ id: String(ids[i] || uid()), label, url });');
+  replace('              links: links.map(x => ({ ...x })),\n              intervalDays: days,',
+    '              links: links.map(x => ({ ...x })),\n              linkProgress: old?.linkProgress ? [...indexedReviewPoints(old.linkProgress, reviewLinkRows(old.links)).values()] : undefined,\n              intervalDays: days,');
   // Uma etapa nova não herda um ponto como se tivesse sido gravado nela.
   replace('...(old || {}),\n              id: old?.id || uid(),',
     `...(old || { linkProgress: undefined, progressLocation: '', progressPage: null, progressQuestion: null, progressUpdatedAt: null }),
@@ -54,9 +64,14 @@ export async function prepareStudyReviews(study, required) {
     <div class="error-notebook-heading">
       <button type="button" class="secondary-btn" id="errorNotebookShelfBack">Voltar aos flashcards</button>
       <h2 id="errorNotebookTitle">Baralhos por matéria</h2>
-      <button type="button" class="primary-btn" id="errorNotebookConfigure">Adicionar baralhos</button>
     </div><div id="errorNotebookDecks" class="v451-deck-grid"></div>
   </section><section id="v451FlashcardDeckDetail"`);
+  replace('<h1 id="v451FlashcardsHeading">Flashcards.</h1>',
+    '<h1 id="v451FlashcardsHeading">Flashcards.</h1><p id="notebookPageDescription" class="lead" hidden>Organize e revise suas anotações por matéria do ciclo ativo.</p>');
+  replace(/<div class="review-link-actions">(<button[^>]*id="editRemoveLastReviewLinkBtn"[^>]*>[\s\S]*?<\/button>)<\/div>(<button[^>]*id="editAddReviewLinkBtn"[^>]*>[\s\S]*?<\/button>)/,
+    (_, remove, add) => `<div class="review-link-actions edit-review-link-tools">${add}${remove}</div>`);
+  replace('function v451OpenDeck(id){\n        if(!v451DeckById(id))return;',
+    'function v451OpenDeck(id){\n        if(id !== ERROR_NOTEBOOK_ID && !v451DeckById(id))return;');
   replace('<div><span class="eyebrow">BARALHO</span><h2 id="v451DeckDetailTitle">',
     '<div><span class="eyebrow" id="studyDeckEyebrow">BARALHO</span><h2 id="v451DeckDetailTitle">');
   replace('<nav class="v452-review-navigation"', `<details id="errorStudyExplanation" class="panel error-study-explanation" hidden>
@@ -90,7 +105,7 @@ export async function prepareStudyReviews(study, required) {
   replace('function v451CardEditor(id=null){\n        const deck=v451DeckById(v451ActiveDeckId);if(!deck)return;',
     `let v451CardEditorDeckId = null;
       function v451CardEditor(id=null, errorContext=null){
-        const deck = errorContext ? errorNotebookDeck() : v451DeckById(v451ActiveDeckId);
+        const deck = errorContext || v451ActiveDeckId === ERROR_NOTEBOOK_ID ? errorNotebookDeck() : v451DeckById(v451ActiveDeckId);
         if (!deck) return;
         v451CardEditorDeckId = deck.id;`);
   replace("document.getElementById('v451CardDialog').showModal();",
@@ -189,6 +204,7 @@ export async function prepareStudyReviews(study, required) {
         const notebookMode = showShelf || v451ActiveDeckId === ERROR_NOTEBOOK_ID;
         $('#flashcardsView').classList.toggle('is-error-notebook', notebookMode);
         $('#v451FlashcardsHeading').textContent = notebookMode ? 'Caderno de erros' : 'Flashcards.';
+        $('#notebookPageDescription').hidden = !notebookMode;
         if (showShelf) {
           overview.hidden = detail.hidden = session.hidden = true;
           renderNotebookShelf(v451DeckById(ERROR_NOTEBOOK_ID));
@@ -196,7 +212,7 @@ export async function prepareStudyReviews(study, required) {
         }
         if(v451SessionMode){overview.hidden=true;detail.hidden=true;session.hidden=false;return;}`);
   replace('grid.innerHTML=decks.length?decks.map(d=>{', "const regularDecks = decks.filter(deck => deck.id !== ERROR_NOTEBOOK_ID);\n        grid.innerHTML=regularDecks.length?regularDecks.map(d=>{");
-  replace("const d=v451DeckById(v451ActiveDeckId);\n        if(!d)", `const d=v451DeckById(v451ActiveDeckId);
+  replace("const d=v451DeckById(v451ActiveDeckId);\n        if(!d)", `const d = v451ActiveDeckId === ERROR_NOTEBOOK_ID ? errorNotebookDeck() : v451DeckById(v451ActiveDeckId);
         const notebookActive = d?.id === ERROR_NOTEBOOK_ID && !!notebookPage?.subject;
         $('#v451EditDeck').hidden = notebookActive;
         $('#studyDeckEyebrow').textContent = notebookActive ? 'CADERNO DE ERROS' : 'BARALHO';
@@ -242,5 +258,6 @@ export async function prepareStudyReviews(study, required) {
     `if (button.dataset.fcAction === 'read-error') openErrorCardDetails(v451DeckById(ERROR_NOTEBOOK_ID)?.cards.find(card => card.id === id));
           if(button.dataset.fcAction==='edit-card')v451CardEditor(id);`);
 
+  replace('</body>', () => '<style>\n' + ui + '\n</style></body>');
   return study;
 }

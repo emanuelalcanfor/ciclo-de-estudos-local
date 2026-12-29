@@ -95,6 +95,86 @@ test('preserva o ponto anterior e sincroniza dois filtros separadamente', async 
   expect(savedReview(model, 'review-one').linkProgress[1].question).toBe('16');
 });
 
+test('mantém uma linha independente por botão de questões, inclusive com URL repetida', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const model = await initialStudy(page, state => {
+    state.reviews.forEach(review => { review.links = [{ label: 'Teste 1', url: 'https://questions.example.test/lista' }]; });
+    state.reviews[0].linkProgress = [{ url: 'https://questions.example.test/lista', point: 'Página 7', question: '19' }];
+  });
+  await openReview(page);
+  const modal = page.locator('#reviewModalHost');
+  const manager = modal.getByRole('button', { name: 'Gerenciar sequência' });
+  const measure = async () => [await manager.boundingBox(), await modal.locator('.review-detail-footer').boundingBox()];
+  const settle = () => modal.locator('.review-modal').evaluate(element =>
+    Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))));
+  await settle();
+  const [initialTrigger, initialFooter] = await measure();
+  await manager.click();
+  await page.mouse.move(0, 0);
+  await settle();
+  const [openTrigger, openFooter] = await measure();
+  expect(openFooter.height).toBeCloseTo(initialFooter.height, 0);
+  expect(openTrigger.y - openFooter.y).toBeCloseTo(initialTrigger.y - initialFooter.y, 0);
+  const edit = modal.getByRole('button', { name: 'Editar sequência', exact: true });
+  await edit.click();
+  await modal.locator('#editAddReviewLinkBtn').click();
+  const editLinks = modal.locator('.edit-review-link-tools');
+  await expect(editLinks.locator('button')).toHaveText(['Adicionar outro link', 'Remover último link']);
+  await modal.locator('[name="linkLabel"]').nth(1).fill('Teste 2');
+  await modal.locator('[name="linkUrl"]').nth(1).fill('https://questions.example.test/lista');
+  await modal.getByRole('button', { name: 'Salvar sequência' }).click();
+  await expect.poll(() => savedReview(model, 'review-one').links.length).toBe(2);
+
+  await openReview(page);
+  const progress = modal.locator('.review-progress-table').first();
+  await expect(progress.locator('tbody > tr')).toHaveCount(2);
+  await expect(progress.getByLabel('Onde parei · Teste 1', { exact: true })).toHaveValue('Página 7');
+  const second = progress.getByLabel('Onde parei · Teste 2', { exact: true });
+  await expect(second).toHaveValue('');
+  await second.fill('Página 12');
+  await progress.getByLabel('Questão · Teste 2', { exact: true }).fill('31');
+  await modal.getByRole('button', { name: 'Salvar progresso' }).click();
+  await expect.poll(() => savedReview(model, 'review-one').linkProgress?.map(point => point.question)).toEqual(['19', '31']);
+  await page.reload();
+  await openReview(page);
+  await expect(second).toHaveValue('Página 12');
+  await expect(progress.getByLabel('Questão · Teste 1', { exact: true })).toHaveValue('19');
+  await manager.click();
+  await edit.click();
+  await modal.locator('[name="linkLabel"]').first().clear();
+  await modal.locator('[name="linkUrl"]').first().clear();
+  await modal.getByRole('button', { name: 'Salvar sequência' }).click();
+  await expect.poll(() => savedReview(model, 'review-one').links.map(link => link.label)).toEqual(['Teste 2']);
+  await openReview(page);
+  await expect(progress.locator('tbody > tr')).toHaveCount(1);
+  await expect(second).toHaveValue('Página 12');
+  await modal.getByText('Progresso de links removidos', { exact: true }).click();
+  await expect(modal.locator('li').filter({ hasText: 'Teste 1' })).toContainText('Questão 19');
+});
+
+test('baralho automático vazio abre e recebe a primeira anotação', async ({ page }) => {
+  const model = await initialStudy(page);
+  await page.locator('#dashboardView [data-open-error-notebook]').click();
+  await expect(page.locator('#notebookPageDescription')).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir baralho de Conhecimentos Bancários' }).click();
+  await expect(page.locator('#v451CardList article')).toHaveCount(0);
+  await page.locator('#v451AddCard').click();
+  const dialog = page.getByRole('dialog', { name: 'Anotar erro' });
+  await expect(dialog.locator('#v451CardSubject')).toHaveValue('bancos');
+  await dialog.getByLabel('Frente · pergunta').fill('O que devo revisar?');
+  await dialog.getByLabel('Resposta curta do flashcard').fill('O conceito da sessão.');
+  await dialog.getByRole('button', { name: 'Salvar carta' }).click();
+  await expect.poll(() => model.body.state.flashcardDecks?.[0]?.cards.length).toBe(1);
+  const elements = [
+    page.locator('.v454-card-list-title h2'), page.locator('#v451CardSearch'),
+    page.locator('.v454-card-bulk-toggle'), page.locator('#v454BulkDeleteCards'),
+  ];
+  const bounds = await Promise.all(elements.map(element => element.boundingBox()));
+  for (const rect of bounds.slice(1)) expect(rect.y).toBeCloseTo(bounds[0].y, 0);
+  const row = await page.locator('#v451CardList article').first().boundingBox();
+  expect(row.y - Math.max(...bounds.map(rect => rect.y + rect.height))).toBeGreaterThanOrEqual(16);
+});
+
 test('os erros acompanham a revisão existente e preservam o progresso do modal', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-28T14:00:00Z'));
   const model = await initialStudy(page, state => {
@@ -166,13 +246,16 @@ test('cria baralhos só para matérias do ciclo e mantém as anotações antigas
   await page.locator('#dashboardView [data-open-error-notebook]').click();
   await expect(page.locator('#v451FlashcardsHeading')).toHaveText('Caderno de erros');
   await expect(page.locator('#errorNotebookTitle')).toHaveText('Baralhos por matéria');
-  await page.locator('#errorNotebookConfigure').click();
-  const options = page.locator('#errorNotebookSubjectsForm');
-  await expect(options.getByText('História cadastrada')).toHaveCount(0);
-  await options.getByLabel('Matemática').check();
-  await options.getByRole('button', { name: 'Adicionar baralhos' }).click();
-  await expect(page.getByRole('button', { name: 'Abrir baralho de Matemática' })).toBeVisible();
-  await expect.poll(() => model.body.state.flashcardDecks[0].notebookSubjects).toContain('matematica');
+  await expect(page.locator('#notebookPageDescription')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Abrir baralho de História cadastrada' })).toHaveCount(0);
+  const emptyDeck = page.getByRole('button', { name: 'Abrir baralho de Matemática' });
+  await expect(emptyDeck).toBeVisible();
+  await expect(emptyDeck.locator('..').locator('.error-subject-symbol svg')).toHaveCount(1);
+  await emptyDeck.click();
+  await expect(page.locator('#v451DeckDetailTitle')).toHaveText('Matemática');
+  await expect(page.locator('#v451CardList article')).toHaveCount(0);
+  await page.locator('#v451DeckBack').click();
+  await expect.poll(() => model.body.state.flashcardDecks[0].cards.length).toBe(2);
   const session = model.body.state.reviews.filter(stage => stage.sourceSessionId === 'session-a');
   expect(session.map(stage => [stage.intervalDays, stage.dueDate])).toEqual([[2, '2026-12-26'], [5, '2026-12-29']]);
 
@@ -215,6 +298,42 @@ test('anotar erros de uma sessão avulsa reaproveita a sequência que já foi cr
   const stages = model.body.state.reviews.filter(stage => stage.sourceSessionId === 'session-x');
   expect(stages.map(stage => stage.dueDate)).toEqual(['2026-12-30', '2027-01-02']);
   expect(new Set(model.body.state.flashcardDecks[0].cards.map(card => card.errorContext.reviewGroupId))).toEqual(new Set([stages[0].groupId]));
+});
+
+test('aplica a superfície dos dias do calendário aos cards indicados nos três temas', async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.clock.setFixedTime(new Date('2026-12-28T14:00:00Z'));
+  await initialStudy(page, state => {
+    state.history.push({ id: 'sample', subjectId: 'bancos', studiedAt: '2026-12-28T12:00:00Z',
+      questionEntries: [{ topic: 'SFN', questions: 20, correct: 9 }] });
+    state.calendarEvents = [{ id: 'program', title: 'Evento do dia', date: '2026-12-28' }];
+    const scored = { totalQuestions: 1, questions: [{ marked: 'A', key: 'B' }] };
+    state.contests = [{ ...scored, id: 'contest', name: 'Prova cadastrada' }];
+    state.simulations = [{ ...scored, id: 'mock', name: 'Simulado cadastrado' }];
+  });
+  const goTo = async (view) => page.locator('#mainNavigation [data-view="' + view + '"]').evaluate(button => button.click());
+  for (const theme of ['light', 'dark', 'black']) {
+    await page.locator('[data-theme-mode-option="' + theme + '"]').first().evaluate(button => button.click());
+    await goTo('reviewCalendar');
+    const reference = page.locator('#reviewCalendarGrid .calendar-day:not(.is-today, .is-selected, .outside-month)').first();
+    const color = await reference.evaluate(cell => getComputedStyle(cell).backgroundColor);
+    const confirm = async (selector) => expect(page.locator(selector).first()).toHaveCSS('background-color', color);
+    await confirm('#reviewCalendarView .review-calendar-day-card');
+    await goTo('calendar');
+    await confirm('#calendarView .calendar-event-card');
+    await goTo('dashboard');
+    await confirm('#dashboardView [aria-labelledby="metricsHeading"] .metric-card');
+    await confirm('#dashboardView #pendingReviewsList .review-row');
+    await goTo('questionPerformance');
+    await confirm('#questionPerformanceView [aria-labelledby="questionLogHeading"] .question-summary-metric');
+    await confirm('#questionPerformanceView .question-recommendation-card');
+    await confirm('#v451StrategyPanel .v451-strategy-item');
+    await goTo('contests');
+    await page.locator('[data-assessment-mode="contests"]').click();
+    await confirm('#contestsView .contest-list-panel .contest-card');
+    await page.locator('[data-assessment-mode="simulations"]').click();
+    await confirm('#contestsView .contest-list-panel .contest-card');
+  }
 });
 
 for (const theme of ['light', 'dark', 'black']) {
