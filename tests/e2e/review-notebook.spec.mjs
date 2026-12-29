@@ -153,16 +153,28 @@ test('mantém uma linha independente por botão de questões, inclusive com URL 
 });
 
 test('baralho automático vazio abre e recebe a primeira anotação', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-29T14:00:00Z'));
   const model = await initialStudy(page);
   await page.locator('#dashboardView [data-open-error-notebook]').click();
+  await expect(page.locator('#notebookPageEyebrow')).toHaveText('Revisão inteligente');
+  await expect(page.locator('#notebookPageEyebrow')).toBeVisible();
   await expect(page.locator('#notebookPageDescription')).toBeVisible();
   await page.getByRole('button', { name: 'Abrir baralho de Conhecimentos Bancários' }).click();
   await expect(page.locator('#v451CardList article')).toHaveCount(0);
   await page.locator('#v451AddCard').click();
   const dialog = page.getByRole('dialog', { name: 'Anotar erro' });
+  await expect(dialog.locator('#v451CardSubjectField')).toBeHidden();
   await expect(dialog.locator('#v451CardSubject')).toHaveValue('bancos');
-  await dialog.getByLabel('Frente · pergunta').fill('O que devo revisar?');
-  await dialog.getByLabel('Resposta curta do flashcard').fill('O conceito da sessão.');
+  await expect(dialog.locator('#v451CardSides')).toHaveCSS('border-top-width', '1px');
+  await expect(dialog.locator('#v451ErrorDetails')).toHaveCSS('resize', 'none');
+  await expect(dialog.locator('#v451ErrorDate')).toHaveValue('2026-12-29');
+  await expect(dialog.locator('#v451ErrorDate')).toBeEditable();
+  await expect(dialog.locator('.v451-dialog-actions')).toHaveCSS('border-top-width', '1px');
+  await expect(dialog.locator('#v451ErrorCause option[value="uncertain"]')).toHaveText('Fiquei em dúvida entre duas ou mais alternativas');
+  const boundsEditor = await dialog.boundingBox();
+  expect(boundsEditor.width).toBeGreaterThan(700);
+  await dialog.getByLabel('Frente · Pergunta').fill('O que devo revisar?');
+  await dialog.getByLabel('Verso · Resposta').fill('O conceito da sessão.');
   await dialog.getByRole('button', { name: 'Salvar carta' }).click();
   await expect.poll(() => model.body.state.flashcardDecks?.[0]?.cards.length).toBe(1);
   const elements = [
@@ -192,13 +204,16 @@ test('os erros acompanham a revisão existente e preservam o progresso do modal'
   await modal.getByRole('button', { name: 'Anotar erro', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Anotar erro' });
   await expect(dialog.locator('#v451ErrorSession')).toHaveValue('session-banking');
-  await dialog.getByLabel('Frente · pergunta').fill('Qual conceito a banca trocou?');
-  await dialog.getByLabel('Resposta curta do flashcard').fill('Confundi diretriz e execução.');
+  await expect(dialog.locator('#v451ErrorDate')).toHaveValue('2026-12-28');
+  await dialog.locator('#v451ErrorDate').fill('2026-12-26');
+  await dialog.getByLabel('Frente · Pergunta').fill('Qual conceito a banca trocou?');
+  await dialog.getByLabel('Verso · Resposta').fill('Confundi diretriz e execução.');
   await dialog.getByLabel('Explicação detalhada (opcional)').fill('Separar o papel de cada instituição.');
   await dialog.getByLabel('Referência clicável (opcional)').fill('Questão 42: https://questions.example.test/42');
   await dialog.getByRole('button', { name: 'Salvar carta' }).click();
   const card = () => model.body.state.flashcardDecks?.[0]?.cards[0];
   await expect.poll(() => card()?.errorContext?.reviewGroupId).toBe('group');
+  expect(card().errorContext.studiedOn).toBe('2026-12-26');
   expect(model.body.state.reviews).toHaveLength(2);
   await expect(modal.getByLabel('Questão · FGV', { exact: true })).toHaveValue('42');
   await modal.getByRole('button', { name: 'Revisar anotações', exact: true }).click();
@@ -239,7 +254,7 @@ test('cria baralhos só para matérias do ciclo e mantém as anotações antigas
       id: 'ciclo-caderno-de-erros', name: 'Caderno de erros', cards: [
         { id: 'a', subjectId: 'bancos', front: 'Papel do CMN?', back: 'Resposta A', errorContext: { sessionId: 'session-a', studiedOn: '2026-12-24' } },
         { id: 'b', subjectId: 'portugues', front: 'Quando usar crase?', back: 'Resposta B', createdAt: '2026-12-24T19:20:00Z',
-          errorContext: { source: 'https://questions.example.test/crase', cause: 'detail' } },
+          errorContext: { details: 'A crase reúne duas vogais no contexto correto.', source: 'https://questions.example.test/crase', cause: 'detail' } },
       ],
     }];
   });
@@ -254,6 +269,13 @@ test('cria baralhos só para matérias do ciclo e mantém as anotações antigas
   await emptyDeck.click();
   await expect(page.locator('#v451DeckDetailTitle')).toHaveText('Matemática');
   await expect(page.locator('#v451CardList article')).toHaveCount(0);
+  await page.locator('#v451AddCard').click();
+  const editor = page.getByRole('dialog', { name: 'Anotar erro' });
+  await expect(editor.locator('#v451CardSubject')).toHaveValue('matematica');
+  await expect(editor.locator('#v451CardSubjectField')).toBeHidden();
+  expect((await editor.boundingBox()).width).toBeLessThan(390);
+  await expect(editor.locator('#v451ErrorContext')).toHaveCSS('grid-template-columns', /^[0-9.]+px$/);
+  await editor.getByRole('button', { name: 'Cancelar' }).click();
   await page.locator('#v451DeckBack').click();
   await expect.poll(() => model.body.state.flashcardDecks[0].cards.length).toBe(2);
   const session = model.body.state.reviews.filter(stage => stage.sourceSessionId === 'session-a');
@@ -267,6 +289,10 @@ test('cria baralhos só para matérias do ciclo e mantém as anotações antigas
   const list = page.locator('#v451CardList');
   await expect(list.locator('article')).toHaveCount(1);
   await list.getByRole('button', { name: 'Ver anotação' }).click();
+  const details = page.locator('#reviewModalHost .error-note-section');
+  await expect(details.locator('h3')).toHaveText(['Resposta curta', 'Explicação detalhada e referências', 'Motivo do erro', 'Referência']);
+  await expect(details.first()).toHaveCSS('border-top-width', '0px');
+  for (const detail of (await details.all()).slice(1)) await expect(detail).toHaveCSS('border-top-width', '1px');
   await expect(page.locator('#reviewModalHost').getByRole('link', { name: 'https://questions.example.test/crase' })).toBeVisible();
   await page.locator('#reviewModalCloseBtn').click();
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);
@@ -289,8 +315,8 @@ test('anotar erros de uma sessão avulsa reaproveita a sequência que já foi cr
   for (const question of ['Pergunta avulsa A', 'Pergunta avulsa B']) {
     await capture.click();
     await expect(dialog.locator('#v451ErrorSession')).toHaveValue('session-x');
-    await dialog.getByLabel('Frente · pergunta').fill(question);
-    await dialog.getByLabel('Resposta curta do flashcard').fill('Uma resposta curta.');
+    await dialog.getByLabel('Frente · Pergunta').fill(question);
+    await dialog.getByLabel('Verso · Resposta').fill('Uma resposta curta.');
     await dialog.getByRole('button', { name: 'Salvar carta' }).click();
     await expect.poll(() => model.body.state.flashcardDecks?.[0]?.cards.map(card => card.front)).toContain(question);
     await page.locator('[data-top-action="home"]:visible').first().click();
@@ -323,6 +349,7 @@ test('aplica a superfície dos dias do calendário aos cards indicados nos três
     await confirm('#calendarView .calendar-event-card');
     await goTo('dashboard');
     await confirm('#dashboardView [aria-labelledby="metricsHeading"] .metric-card');
+    await confirm('#dashboardView .calendar-dashboard-event');
     await confirm('#dashboardView #pendingReviewsList .review-row');
     await goTo('questionPerformance');
     await confirm('#questionPerformanceView [aria-labelledby="questionLogHeading"] .question-summary-metric');
@@ -334,6 +361,39 @@ test('aplica a superfície dos dias do calendário aos cards indicados nos três
     await page.locator('[data-assessment-mode="simulations"]').click();
     await confirm('#contestsView .contest-list-panel .contest-card');
   }
+});
+
+test('calendário de revisão mantém as dimensões dos botões ao alternar a sessão', async ({ page }) => {
+  await initialStudy(page);
+  await page.locator('#openReviewCalendarBtn').click();
+  const toggle = page.locator('#reviewSessionToggleBtn');
+  const notebook = page.locator('#reviewCalendarView [data-open-error-notebook]');
+  await expect(toggle).toHaveText('Registrar sessão');
+  const layoutSize = locator => locator.evaluate(button => ({ width: button.offsetWidth, height: button.offsetHeight }));
+  const before = await layoutSize(toggle);
+  expect(before.height).toBe((await layoutSize(notebook)).height);
+  await toggle.click();
+  await expect(toggle).toHaveText('Ver calendário');
+  expect(await layoutSize(toggle)).toEqual(before);
+});
+
+test('modal inicial de revisão ganha marcadores e preserva o detalhe simples do evento', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-29T14:00:00Z'));
+  await initialStudy(page, state => {
+    state.calendarEvents = [{ id: 'future', title: 'Compromisso', date: '2026-12-29' }];
+  });
+  await page.locator('[data-open-calendar-event="future"]:visible').first().click();
+  const modal = page.locator('#reviewModalHost');
+  await expect(modal.locator('.review-modal-actions')).toHaveCSS('border-top-width', '0px');
+  await modal.locator('#reviewModalCloseBtn').click();
+  const form = page.locator('#sessionForm');
+  await form.locator('[name=durationMinutes]').fill('25');
+  await form.locator('[data-advance=false][type=submit]').click();
+  const hints = modal.locator('.review-decision-notes');
+  await expect(hints.locator('li')).toHaveCount(2);
+  await expect(hints.locator('li').first()).toContainText('Sessão registrada com sucesso!');
+  await expect(hints).toHaveCSS('list-style-type', 'disc');
+  await expect(modal.locator('.review-ask-actions')).toHaveCSS('border-top-width', '1px');
 });
 
 for (const theme of ['light', 'dark', 'black']) {

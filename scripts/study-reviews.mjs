@@ -50,15 +50,21 @@ export async function prepareStudyReviews(study, required) {
   replace('function v451InitializeFlashcards(){',
     'function v451InitializeFlashcards(){\n        initializeErrorNotebook();');
 
-  replace(/(<label>Verso · resposta<textarea id="v451CardBackInput"[^>]*><\/textarea><\/label>)/, `$1
-    <fieldset id="v451ErrorContext" hidden>
-      <label>Explicação detalhada (opcional)<textarea id="v451ErrorDetails" rows="5" maxlength="4000" placeholder="O que confundi? Qual é a regra ou o detalhe que preciso lembrar?"></textarea></label>
-      <label>Por que errei? <select id="v451ErrorCause"><option value="">Opcional</option></select></label>
-      <label>Referência clicável (opcional)<input type="text" id="v451ErrorSource" data-no-capitalize maxlength="1000" placeholder="Cole um endereço https:// ou anote a fonte"></label>
-      <label>Assunto (opcional)<input type="text" id="v451ErrorTopic" maxlength="180" placeholder="Ex.: Sistema Financeiro Nacional"></label>
-      <label>Sessão de origem <select id="v451ErrorSession"></select></label>
-      <label>Data do estudo <input type="date" id="v451ErrorDate"></label>
-    </fieldset>`.replaceAll('\n', ' '));
+  replace(/<label>(Matéria<select id="v451CardSubject"><\/select>)<\/label>(<label>Frente · pergunta<textarea id="v451CardFrontInput"[^>]*><\/textarea><\/label>)(<label>Verso · resposta<textarea id="v451CardBackInput"[^>]*><\/textarea><\/label>)/,
+    (_, subject, front, back) => `<label id="v451CardSubjectField">${subject}</label>
+      <fieldset id="v451CardSides"><legend id="v451CardSidesTitle" hidden>Flashcard</legend>${front}${back}</fieldset>
+      <div id="v451ErrorContext" hidden>
+        <label class="error-card-explanation-field">Explicação detalhada (opcional)<textarea id="v451ErrorDetails" rows="5" maxlength="4000" placeholder="O que confundi? Qual é a regra ou o detalhe que preciso lembrar?"></textarea></label>
+        <label>Por que errei? <select id="v451ErrorCause"><option value="">Opcional</option></select></label>
+        <label>Referência clicável (opcional)<input type="text" id="v451ErrorSource" data-no-capitalize maxlength="1000" placeholder="Cole um endereço https:// ou anote a fonte"></label>
+        <label>Assunto (opcional)<input type="text" id="v451ErrorTopic" maxlength="180" placeholder="Ex.: Sistema Financeiro Nacional"></label>
+        <label>Sessão de origem <select id="v451ErrorSession"></select></label>
+        <label>Data do estudo <input type="date" id="v451ErrorDate"></label>
+      </div>`.replaceAll('\n', ' '));
+
+  replace(/Registrar sessão aqui/g, 'Registrar sessão');
+  replace('<p>Sessão registrada com sucesso. Deseja programar revisões para essa matéria?</p><p>Se esta sessão já foi uma revisão, você pode registrar sem criar uma nova sequência.</p>',
+    '<ul class="review-decision-notes"><li>Sessão registrada com sucesso! Deseja programar revisões para essa matéria?</li><li>Se esta sessão já foi uma revisão, você pode registrar sem criar uma nova sequência.</li></ul>');
 
   replace('<section id="v451FlashcardDeckDetail"', `<section id="errorNotebookShelf" class="error-notebook-shelf" hidden aria-labelledby="errorNotebookTitle">
     <div class="error-notebook-heading">
@@ -67,7 +73,7 @@ export async function prepareStudyReviews(study, required) {
     </div><div id="errorNotebookDecks" class="v451-deck-grid"></div>
   </section><section id="v451FlashcardDeckDetail"`);
   replace('<h1 id="v451FlashcardsHeading">Flashcards.</h1>',
-    '<h1 id="v451FlashcardsHeading">Flashcards.</h1><p id="notebookPageDescription" class="lead" hidden>Organize e revise suas anotações por matéria do ciclo ativo.</p>');
+    '<div class="eyebrow" id="notebookPageEyebrow" hidden>Revisão inteligente</div><h1 id="v451FlashcardsHeading">Flashcards.</h1><p id="notebookPageDescription" class="lead" hidden>Organize e revise suas anotações por matéria do ciclo ativo.</p>');
   replace(/<div class="review-link-actions">(<button[^>]*id="editRemoveLastReviewLinkBtn"[^>]*>[\s\S]*?<\/button>)<\/div>(<button[^>]*id="editAddReviewLinkBtn"[^>]*>[\s\S]*?<\/button>)/,
     (_, remove, add) => `<div class="review-link-actions edit-review-link-tools">${add}${remove}</div>`);
   replace('function v451OpenDeck(id){\n        if(!v451DeckById(id))return;',
@@ -109,7 +115,7 @@ export async function prepareStudyReviews(study, required) {
         if (!deck) return;
         v451CardEditorDeckId = deck.id;`);
   replace("document.getElementById('v451CardDialog').showModal();",
-    "prepareErrorCardEditor(card, deck, errorContext);\n        document.getElementById('v451CardDialog').showModal();");
+    "if (!prepareErrorCardEditor(card, deck, errorContext)) return;\n        document.getElementById('v451CardDialog').showModal();");
   replace("event.preventDefault();const deck=v451DeckById(v451ActiveDeckId);if(!deck)return;",
     `event.preventDefault();
         const savedDeck = v451DeckById(v451CardEditorDeckId);
@@ -204,6 +210,7 @@ export async function prepareStudyReviews(study, required) {
         const notebookMode = showShelf || v451ActiveDeckId === ERROR_NOTEBOOK_ID;
         $('#flashcardsView').classList.toggle('is-error-notebook', notebookMode);
         $('#v451FlashcardsHeading').textContent = notebookMode ? 'Caderno de erros' : 'Flashcards.';
+        $('#notebookPageEyebrow').hidden = !notebookMode;
         $('#notebookPageDescription').hidden = !notebookMode;
         if (showShelf) {
           overview.hidden = detail.hidden = session.hidden = true;

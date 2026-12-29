@@ -3,6 +3,7 @@ html[data-theme][data-accent-theme] body :is(
   #reviewCalendarView .review-calendar-day-card,
   #dashboardView [aria-labelledby="metricsHeading"] .metric-card,
   #dashboardView #pendingReviewsList .review-row,
+  #dashboardView [aria-labelledby="dashboardCalendarHeading"] .calendar-dashboard-event,
   #calendarView .calendar-event-card,
   #contestsView .contest-list-panel .contest-card,
   #questionPerformanceView [aria-labelledby="questionLogHeading"] .question-analytics-metrics > .question-summary-metric,
@@ -155,4 +156,80 @@ html[data-theme] #flashcardsView #v451FlashcardDeckDetail .v454-card-bulk-action
 }
 @media (prefers-reduced-motion: reduce) {
   .review-manage-trigger svg { transition: none; }
+}
+
+/* Ações no rodapé dos modais. O detalhe de um evento usa o botão isolado. */
+.review-modal-actions:not(:has(#editCalendarEventFromDetailsBtn)),
+.action-confirm-footer,
+.question-manager-discard-actions,
+.v451-dialog-actions,
+.v461-crop-actions {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.review-decision-notes {
+  list-style: disc outside;
+  padding-left: 20px;
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+.review-decision-notes li + li { margin-top: 8px; }
+
+#reviewCalendarView .review-left-toolbar :is(#reviewSessionToggleBtn, .notebook-entry-action) {
+  min-height: 42px;
+  padding-block: 9px;
+}
+#reviewCalendarView #reviewSessionToggleBtn {
+  inline-size: 152px;
+  flex-shrink: 0;
+}
+
+#v451CardSides { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+html[data-theme] #v451CardDialog.error-card-editor {
+  width: min(840px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+}
+#v451CardDialog.error-card-editor #v451CardSides {
+  padding: 6px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+#v451CardDialog #v451CardSidesTitle {
+  padding-inline: 6px;
+  color: var(--accent-strong);
+  font-weight: 750;
+}
+html[data-theme] #v451CardDialog.error-card-editor #v451CardSides :is(#v451CardFrontInput, #v451CardBackInput) {
+  min-height: 64px;
+  height: 64px;
+  background: var(--surface);
+}
+#v451CardDialog #v451ErrorContext:not([hidden]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+  margin-top: 6px;
+}
+#v451CardDialog #v451ErrorContext > label { min-width: 0; }
+#v451CardDialog .error-card-explanation-field { grid-column: 1 / -1; }
+html[data-theme] #v451CardDialog #v451ErrorDetails {
+  min-height: 132px;
+  height: 132px;
+  resize: none;
+  overflow-y: auto;
+}
+
+#reviewModalHost .error-note-sections .error-note-section + .error-note-section {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+#reviewModalHost .error-note-section h3 { margin: 0 0 5px; font-size: 14px; }
+#reviewModalHost .error-note-section p { margin: 0; }
+#errorStudyExplanationBody .error-note-section h3 { font-size: 14px; margin: 0.75em 0 0.3em; }
+
+@media (max-width: 580px) {
+  #v451CardDialog #v451ErrorContext:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  #v451CardDialog.error-card-editor #v451CardSides { padding-inline: 10px; }
 }

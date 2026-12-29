@@ -216,7 +216,7 @@ function openReviewDetail(id) {
   $('#reviewEditSequenceBtn').onclick = () => editReviewSequence(review.groupId);
   $('#reviewCaptureError').onclick = () => v451CardEditor(null, {
     subjectId: review.subjectId, sessionId: review.sourceSessionId, reviewGroupId: review.groupId,
-    studiedOn: reviewSequenceBaseDate(sequence), topic: review.lessonTitle || '',
+    topic: review.lessonTitle || '',
   });
   $('#reviewStudyErrors')?.addEventListener('click', () => {
     if (!persistProgress(false, true)) return;

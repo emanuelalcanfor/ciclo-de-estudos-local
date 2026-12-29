@@ -4,6 +4,7 @@ const ERROR_CAUSES = new Map([
   ['detail', 'Esqueci um detalhe ou uma exceção'],
   ['reading', 'Interpretei mal o enunciado'],
   ['new', 'Aprendi o conteúdo depois da questão'],
+  ['uncertain', 'Fiquei em dúvida entre duas ou mais alternativas'],
   ['other', 'Outro motivo'],
 ]);
 let notebookPage = null;
@@ -114,65 +115,48 @@ function notebookSessionLabel(session) {
 
 function prepareErrorCardEditor(card, deck, context) {
   const isError = deck.id === ERROR_NOTEBOOK_ID;
+  const dialog = $('#v451CardDialog');
+  dialog.classList.toggle('error-card-editor', isError);
   $('#v451ErrorContext').hidden = !isError;
-  $('#v451CardBackInput').closest('label').firstChild.textContent = isError ? 'Resposta curta do flashcard' : 'Verso · resposta';
+  $('#v451CardSubjectField').hidden = isError;
+  $('#v451CardSidesTitle').hidden = !isError;
+  $('#v451CardFrontInput').closest('label').firstChild.textContent = isError ? 'Frente · Pergunta' : 'Frente · pergunta';
+  $('#v451CardBackInput').closest('label').firstChild.textContent = isError ? 'Verso · Resposta' : 'Verso · resposta';
+  if (!isError) return true;
+
+  const requestedSubject = context?.subjectId || notebookPage?.subject;
+  const subjectId = card ? card.subjectId : subjectById(requestedSubject)?.id;
+  if (!card && !subjectId) {
+    showToast('Abra o baralho de uma matéria para anotar um erro.');
+    return false;
+  }
   const subject = $('#v451CardSubject');
-  subject.required = isError && !card;
-  subject.onchange = null;
-  if (!isError) return;
+  if (subjectId && ![...subject.options].some(option => option.value === subjectId)) {
+    subject.add(new Option(notebookSubjectName(subjectId), subjectId));
+  }
+  subject.value = subjectId || '';
+
   const previous = card?.errorContext;
   const sessionSelect = $('#v451ErrorSession');
-  const dayInput = $('#v451ErrorDate');
   $('#v451CardDialogTitle').textContent = card ? 'Editar anotação de erro' : 'Anotar erro';
   $('#v451ErrorCause').value = previous?.cause || '';
   $('#v451ErrorSource').value = previous?.source || context?.source || '';
   $('#v451ErrorDetails').value = previous?.details || '';
   $('#v451ErrorTopic').value = previous?.topic || context?.topic || '';
-  const subjects = activeNotebookSubjects().map(item => [item.id, item.name]);
-  const requestedSubject = context?.subjectId || notebookPage?.subject;
-  const initialSubject = card ? card.subjectId : subjects.some(([id]) => id === requestedSubject) ? requestedSubject : '';
-  if (card && initialSubject && initialSubject !== NOTEBOOK_UNASSIGNED && !subjects.some(([id]) => id === initialSubject)) {
-    subjects.push([initialSubject, notebookSubjectName(initialSubject)]);
-  }
-  subject.replaceChildren(new Option(card ? 'Sem matéria' : 'Selecione a matéria', ''),
-    ...subjects.map(([id, label]) => new Option(label, id)));
-  subject.value = initialSubject === NOTEBOOK_UNASSIGNED ? '' : initialSubject;
+  $('#v451ErrorDate').value = previous?.studiedOn || notebookDate(card?.createdAt) || dateKey();
   errorEditorGroup = context?.reviewGroupId || '';
 
-  function updateSessions(id) {
-    const sessions = state.history.filter(item => (!subject.value || item.subjectId === subject.value) && notebookDate(item.studiedAt));
-    const options = sessions.slice().reverse().sort((a, b) => Date.parse(b.studiedAt) - Date.parse(a.studiedAt))
-      .slice(0, 100).map(item => [item.id, notebookSessionLabel(item)]);
-    if (id && !options.some(([value]) => value === id)) {
-      const session = sessions.find(item => item.id === id);
-      options.unshift([id, session ? notebookSessionLabel(session) : 'Sessão vinculada anteriormente']);
-    }
-    setNotebookOptions(sessionSelect, [['', 'Informar apenas a data'], ...options], id);
-  }
-
   const initialId = previous?.sessionId || context?.sessionId || '';
-  const initialDay = previous?.studiedOn || context?.studiedOn || notebookDate(card?.createdAt) || dateKey();
-  function updateDate() {
-    const session = state.history.find(item => item.id === sessionSelect.value);
-    dayInput.value = notebookDate(session?.studiedAt) || dayInput.value || initialDay;
-    dayInput.readOnly = !!session;
+  const sessions = state.history.filter(item => item.subjectId === subjectId && notebookDate(item.studiedAt));
+  const options = sessions.sort((a, b) => Date.parse(b.studiedAt) - Date.parse(a.studiedAt))
+    .slice(0, 100).map(item => [item.id, notebookSessionLabel(item)]);
+  if (initialId && !options.some(([id]) => id === initialId)) {
+    const session = sessions.find(item => item.id === initialId);
+    options.unshift([initialId, session ? notebookSessionLabel(session) : 'Sessão vinculada anteriormente']);
   }
-  dayInput.value = initialDay;
-  updateSessions(initialId);
-  updateDate();
-  subject.onchange = () => {
-    errorEditorGroup = '';
-    const session = state.history.find(item => item.id === sessionSelect.value && item.subjectId === subject.value);
-    updateSessions(session?.id || '');
-    updateDate();
-  };
-  dayInput.onchange = () => { errorEditorGroup = ''; };
-  sessionSelect.onchange = () => {
-    errorEditorGroup = '';
-    const session = state.history.find(item => item.id === sessionSelect.value);
-    if (!subject.value && session && subjectById(session.subjectId)) subject.value = session.subjectId;
-    updateDate();
-  };
+  setNotebookOptions(sessionSelect, [['', 'Informar apenas a data'], ...options], initialId);
+  sessionSelect.onchange = () => { errorEditorGroup = ''; };
+  return true;
 }
 
 function readErrorCardContext() {
@@ -183,13 +167,15 @@ function readErrorCardContext() {
   });
 }
 
-function errorDetailsMarkup(card) {
+function errorDetailsMarkup(card, showExplanationTitle = true) {
   const context = card.errorContext;
-  return [
-    context?.details ? `<p>${linkifyText(context.details)}</p>` : '',
-    context?.cause ? `<p><strong>Motivo do erro</strong><br>${escapeHtml(ERROR_CAUSES.get(context.cause))}</p>` : '',
-    context?.source ? `<p><strong>Referência</strong><br>${linkifyText(context.source)}</p>` : '',
-  ].join('');
+  const sections = [
+    [showExplanationTitle ? 'Explicação detalhada e referências' : '', context?.details ? linkifyText(context.details) : ''],
+    ['Motivo do erro', context?.cause ? escapeHtml(ERROR_CAUSES.get(context.cause)) : ''],
+    ['Referência', context?.source ? linkifyText(context.source) : ''],
+  ];
+  return sections.filter(([, content]) => content)
+    .map(([title, content]) => `<section class="error-note-section">${title ? `<h3>${title}</h3>` : ''}<p>${content}</p></section>`).join('');
 }
 
 function renderErrorCardAnswer(card, deck) {
@@ -197,7 +183,7 @@ function renderErrorCardAnswer(card, deck) {
   const panel = $('#errorStudyExplanation');
   panel.open = false;
   panel.hidden = true;
-  $('#errorStudyExplanationBody').innerHTML = deck.id === ERROR_NOTEBOOK_ID ? errorDetailsMarkup(card) : '';
+  $('#errorStudyExplanationBody').innerHTML = deck.id === ERROR_NOTEBOOK_ID ? errorDetailsMarkup(card, false) : '';
 }
 
 function syncErrorExplanation(flipped) {
@@ -208,10 +194,10 @@ function syncErrorExplanation(flipped) {
 
 function openErrorCardDetails(card) {
   if (!card) return;
-  const details = errorDetailsMarkup(card);
   showReviewModal(`<h2>${escapeHtml(card.front)}</h2>
-    <div class="error-notebook-copy"><p><strong>Resposta curta</strong><br>${escapeHtml(card.back)}</p>
-      ${details ? '<h3>Explicação detalhada e referências</h3>' + details : ''}
+    <div class="error-notebook-copy error-note-sections">
+      <section class="error-note-section"><h3>Resposta curta</h3><p>${escapeHtml(card.back)}</p></section>
+      ${errorDetailsMarkup(card)}
     </div>`);
 }
 
@@ -263,7 +249,7 @@ function initializeErrorNotebook() {
     const trigger = event.target.closest('[data-error-session]');
     if (!trigger) return;
     const session = state.history.find(item => item.id === trigger.dataset.errorSession);
-    if (session) v451CardEditor(null, { subjectId: session.subjectId, sessionId: session.id, studiedOn: notebookDate(session.studiedAt) });
+    if (session) v451CardEditor(null, { subjectId: session.subjectId, sessionId: session.id });
   });
   $('#errorNotebookShelfBack').onclick = () => {
     notebookPage = null;
