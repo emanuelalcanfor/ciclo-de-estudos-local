@@ -4,14 +4,15 @@ const closeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const notebookButton = '<button type="button" class="secondary-btn" data-open-error-notebook>Caderno de erros</button>';
 
 export async function prepareStudyReviews(study, required) {
-  const [reviewDetail, notebook] = await Promise.all([
+  const [reviewDetail, notebook, schedule] = await Promise.all([
     readFile('client/review-detail.js', 'utf8'),
     readFile('client/error-notebook.js', 'utf8'),
+    readFile('client/error-review-schedule.js', 'utf8'),
   ]);
   const replace = (needle, replacement) => { study = required(study, needle, replacement); };
 
   replace(/function openReviewDetail\(id\)\{[\s\S]*?(?=      async function deleteReviewSequence)/, () => reviewDetail + '\n');
-  replace('let state = loadState();', () => notebook + '\n      let state = loadState();');
+  replace('let state = loadState();', () => notebook + '\n' + schedule + '\n      let state = loadState();');
   replace('progressPage: validNullableNumber(item.progressPage,1,1000000)',
     'linkProgress: normalizeReviewLinkProgress(item.linkProgress), progressPage: validNullableNumber(item.progressPage,1,1000000)');
   replace("item.links.slice(0,10).map(link => ({label:String(link.label || 'Questões').slice(0,80), url:String(link.url || '').slice(0,1000)}))",
@@ -49,20 +50,41 @@ export async function prepareStudyReviews(study, required) {
       <label>Data do estudo <input type="date" id="v451ErrorDate"></label>
     </fieldset>`.replaceAll('\n', ' '));
 
-  replace('<section class="panel v451-deck-review-panel">', `<div class="panel error-notebook-filters" id="errorNotebookFilters" hidden>
-    <label>Matéria <select id="errorSubjectFilter" data-notebook-filter="subject"></select></label>
-    <label>Sessão ou dia do estudo <select id="errorOriginFilter" data-notebook-filter="origin"></select></label>
-    <label>Data da próxima revisão <input type="date" id="errorDueFilter" data-notebook-filter="due"></label>
-  </div><section class="panel v451-deck-review-panel">`);
+  replace('<section id="v451FlashcardDeckDetail"', `<section id="errorNotebookShelf" class="error-notebook-shelf" hidden aria-labelledby="errorNotebookTitle">
+    <div class="error-notebook-heading">
+      <button type="button" class="secondary-btn" id="errorNotebookShelfBack">Voltar aos flashcards</button>
+      <h2 id="errorNotebookTitle">Baralhos por matéria</h2>
+      <button type="button" class="primary-btn" id="errorNotebookConfigure">Adicionar baralhos</button>
+    </div><div id="errorNotebookDecks" class="v451-deck-grid"></div>
+  </section><section id="v451FlashcardDeckDetail"`);
+  replace('<div><span class="eyebrow">BARALHO</span><h2 id="v451DeckDetailTitle">',
+    '<div><span class="eyebrow" id="studyDeckEyebrow">BARALHO</span><h2 id="v451DeckDetailTitle">');
   replace('<nav class="v452-review-navigation"', `<details id="errorStudyExplanation" class="panel error-study-explanation" hidden>
     <summary>Ver explicação detalhada e referências</summary><div class="error-notebook-copy" id="errorStudyExplanationBody"></div>
   </details><nav class="v452-review-navigation"`);
-  replace('<div id="reviewCalendarDayList"', '<button type="button" class="secondary-btn" id="errorNotebookCalendarDay" hidden></button><div id="reviewCalendarDayList"');
-  replace("grid.innerHTML=cells.join('');\n         const pending=visiblePendingReviewsDueUpTo",
-    "grid.innerHTML=cells.join('');\n         renderErrorNotebookCalendar(grid, selectedReviewDate);\n         const pending=visiblePendingReviewsDueUpTo");
+  replace('function setView(viewName) {', `function setView(viewName, keepNotebook = false) {
+        if (viewName === 'flashcards' && !keepNotebook && notebookPage) {
+          notebookPage = null;
+          if (v451ActiveDeckId === ERROR_NOTEBOOK_ID) { v451ActiveDeckId = null; v451SessionMode = false; }
+        }`);
+  replace('function saveState() {', 'function saveState() {\n        notebookScheduleCache = null;');
+  replace("id:String(d.id||uid()).slice(0,100), name:String(d.name).trim().slice(0,100), description:String(d.description||'').slice(0,350),",
+    `id:String(d.id||uid()).slice(0,100), name:String(d.name).trim().slice(0,100), description:String(d.description||'').slice(0,350),
+          ...(d.id === ERROR_NOTEBOOK_ID ? { notebookSubjects: Array.isArray(d.notebookSubjects) ? d.notebookSubjects.filter(id => typeof id === 'string') : [] } : {}),`);
+  replace("lessonTitle: String(item.lessonTitle || '').slice(0,180), links:",
+    "lessonTitle: String(item.lessonTitle || '').slice(0,180), ...(item.notebookOnly === true ? { notebookOnly: true } : {}), links:");
+  replace(/const today=dateKey\(new Date\(session.studiedAt\)\);const groupId=uid\(\);rememberUndo\('criar sequência de revisões'\);[^\n]+?;saveState\(\);closeReviewModal\(\);/,
+    `const today = dateKey(new Date(session.studiedAt));
+          rememberUndo('criar sequência de revisões');
+          state.reviewIntervals = [...reviewWizardIntervals];
+          appendStudyReviewSequence({ subject, day: today, sessionId: session.id, title, links, intervals: reviewWizardIntervals });
+          if (!saveState()) return;
+          closeReviewModal();`);
   replace('<div class="history-actions"><button type="button" class="secondary-btn history-icon-btn" data-edit-session=',
-    `<div class="history-actions"><button type="button" class="secondary-btn history-icon-btn" data-error-session="${'${escapeHtml(item.id)}'}" title="Anotar erro desta sessão" aria-label="Anotar erro desta sessão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1 0-4h13M7 4v12m4-8h4m-2-2v4"/></svg></button><button type="button" class="secondary-btn history-icon-btn" data-edit-session=`);
+    `<div class="history-actions"><button type="button" class="secondary-btn history-icon-btn" data-error-session="${'${escapeHtml(item.id)}'}" title="Anotar erro desta sessão" aria-label="Anotar erro desta sessão"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 3h13a2 2 0 0 1 2 2v12H6a2 2 0 0 0 0 4h14v-2H6a.5.5 0 0 1 0-1h14v3a1 1 0 0 1-1 1H6a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2Zm6 3v3H8v2h3v3h2v-3h3V9h-3V6Z" clip-rule="evenodd"/></svg></button><button type="button" class="secondary-btn history-icon-btn" data-edit-session=`);
 
+  replace(/(<button[^>]*data-edit-session=[^>]*>)[\s\S]*?<\/svg>/,
+    '$1<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4 16 10.7-10.7 4 4L8 20l-4.7.7L4 16Zm12-12 1.15-1.15a2.15 2.15 0 0 1 3.04 0l.96.96a2.15 2.15 0 0 1 0 3.04L20 8Z"/></svg>');
   replace("front:String(c.front).slice(0,900),back:String(c.back).slice(0,1300),",
     "front:String(c.front).slice(0,900),back:String(c.back).slice(0,1300),\n            ...(c.errorContext ? { errorContext: normalizeErrorContext(c.errorContext) } : {}),");
   replace('function v451CardEditor(id=null){\n        const deck=v451DeckById(v451ActiveDeckId);if(!deck)return;',
@@ -78,25 +100,31 @@ export async function prepareStudyReviews(study, required) {
         const savedDeck = v451DeckById(v451CardEditorDeckId);
         const isNotebook = v451CardEditorDeckId === ERROR_NOTEBOOK_ID;
         if (!savedDeck && !isNotebook) return;
+        const previousReviews = state.reviews;
         const deck = savedDeck || errorNotebookDeck();
         if (!savedDeck && state.flashcardDecks.length >= 100) return showToast('O limite de 100 baralhos foi atingido nesta preparação.');`);
   replace("rememberUndo(card?'editar carta':'criar carta');",
-    `rememberUndo(card?'editar carta':'criar carta');
+    `const previousSubject = card?.subjectId;
+        rememberUndo(card?'editar carta':'criar carta');
         if (!savedDeck) state.flashcardDecks.push(deck);`);
   replace("if(!saveState()){deck.cards=JSON.parse(old);return;}\n        document.getElementById('v451CardDialog').close();renderFlashcardsPage();showToast('Carta salva.');",
     `if (isNotebook) {
           const entry = card || deck.cards.at(-1);
-          entry.errorContext = readErrorCardContext();
-          if (!card) entry.dueAt = notebookFirstDue();
+          const before = card?.errorContext;
+          const next = readErrorCardContext();
+          const sameOrigin = before?.sessionId === next.sessionId && before?.studiedOn === next.studiedOn;
+          entry.errorContext = next;
+          bindErrorCardSchedule(entry, before, errorEditorGroup || (sameOrigin && previousSubject === entry.subjectId ? before?.reviewGroupId : ''));
         }
         if (!saveState()) {
+          state.reviews = previousReviews;
           if (savedDeck) deck.cards = JSON.parse(old);
           else state.flashcardDecks = state.flashcardDecks.filter(item => item !== deck);
           return;
         }
         document.getElementById('v451CardDialog').close();
-        if (isNotebook && !getTopModalDialog() && (v451ActiveDeckId !== deck.id || !$('#flashcardsView').classList.contains('active'))) openErrorNotebook();
-        else renderFlashcardsPage();
+        if (isNotebook && !getTopModalDialog() && (v451ActiveDeckId !== deck.id || !$('#flashcardsView').classList.contains('active'))) openErrorNotebook(subjectId || NOTEBOOK_UNASSIGNED);
+        else { renderFlashcardsPage(); updateReviewErrorActions(); }
         showToast(isNotebook ? 'Anotação salva no caderno.' : 'Carta salva.');`);
   replace("document.getElementById('v451FlashcardBack').textContent=card.back;", 'renderErrorCardAnswer(card, deck);');
   replace("document.getElementById('v452QuestionAgain').disabled=!flipped;",
@@ -105,34 +133,89 @@ export async function prepareStudyReviews(study, required) {
   replace('function v463FinishReview(){\n        const deck=v451DeckById(v451ActiveDeckId);',
     `function v463FinishReview(){
         const deck=v451DeckById(v451ActiveDeckId);
-        $('#v463SessionComplete h2').textContent = deck?.id === ERROR_NOTEBOOK_ID
-          ? 'Revisão da seleção concluída' : 'Você terminou o baralho!';`);
+        const notebook = deck?.id === ERROR_NOTEBOOK_ID;
+        const fromReview = notebook && Boolean(notebookPage?.reviewId);
+        $('#v463SessionComplete h2').textContent = notebook ? 'Anotações revisadas' : 'Você terminou o baralho!';
+        $('#v463FinishBackToDecks').textContent = fromReview ? 'Voltar à revisão' : notebook ? 'Voltar ao caderno' : 'Voltar aos baralhos';
+        $('#v463FinishBackToDeck').hidden = fromReview;`);
   replace("document.getElementById('v451SessionSubject').textContent=state.subjects.find(s=>s.id===card.subjectId)?.name||deck?.name||'Flashcards';",
     `const subject = subjectById(card.subjectId)?.name || deck.name;
         $('#v451SessionSubject').textContent = deck.id === ERROR_NOTEBOOK_ID
           ? [subject, notebookCardMetadata(card)].filter(Boolean).join(' · ') : subject;`);
   replace('const cards=[...(deck?.cards||[])];',
-    `const subjects = new Map(state.subjects.map(subject => [subject.id, subject.name]));
-        const cards = deck?.id === ERROR_NOTEBOOK_ID ? filteredNotebookCards(deck, subjects) : [...(deck?.cards || [])];`);
+    'const cards = deck?.id === ERROR_NOTEBOOK_ID ? notebookPageCards(deck) : [...(deck?.cards || [])];');
+  replace('const dueCards=cards.filter(v451Due).sort(',
+    'const dueCards=cards.filter(deck?.id === ERROR_NOTEBOOK_ID ? errorCardIsDue : v451Due).sort(');
   replace('const dueIds=new Set(dueCards.map(card=>card.id));',
     'if (deck?.id === ERROR_NOTEBOOK_ID) return dueCards.map(card => card.id);\n        const dueIds=new Set(dueCards.map(card=>card.id));');
   replace("if(!v452ReviewQueue.length)return showToast('Adicione pelo menos uma carta para começar.');",
     "if(!v452ReviewQueue.length)return showToast('Nenhuma anotação da seleção está prevista para revisar agora.');");
 
+  replace('function v451Due(card){const when=', 'function v451Due(card){if (card?.errorContext?.reviewGroupId) return errorCardIsDue(card); const when=');
+  replace("const now=Date.now();\n        for(const deck of state.flashcardDecks||[]){\n          for(const card of deck.cards||[]){\n            const when=Date.parse(card?.dueAt||'');\n            if(!Number.isFinite(when)||when<=now)pending++;\n          }\n        }",
+    'for (const deck of state.flashcardDecks || []) pending += deck.cards.filter(deck.id === ERROR_NOTEBOOK_ID ? errorCardIsDue : v451Due).length;');
+  replace('const timing=v451ReviewIntervals(card),old=JSON.parse(JSON.stringify(card));',
+    `const isNotebook = deck.id === ERROR_NOTEBOOK_ID;
+        if (isNotebook && answer !== 'again' && answer !== 'good') return;
+        const stage = isNotebook ? reviewStagesForCard(card) : null;
+        if (isNotebook && !stage) return;
+        const timing = v451ReviewIntervals(card), old = JSON.parse(JSON.stringify(card));`);
+  replace('if(!saveState()){Object.assign(card,old);return;}\n        v452RatedCards.add(v452ReviewPosition);',
+    `if (stage) card.errorContext.reviewedStages = [...card.errorContext.reviewedStages, stage.id];
+        if(!saveState()){Object.assign(card,old);return;}
+        v452RatedCards.add(v452ReviewPosition);`);
+  replace("card.intervalDays=timing[answer];card.dueAt=date.toISOString();card.lastReviewedAt=",
+    "if (!isNotebook) { card.intervalDays=timing[answer];card.dueAt=date.toISOString(); } card.lastReviewedAt=");
+  replace("if(v492RepeatRule(answer,repeats)){", "if(!isNotebook && v492RepeatRule(answer,repeats)){");
+  replace("}else if(answer==='again'||answer==='hard'){", "}else if(!isNotebook && (answer==='again'||answer==='hard')){");
+  replace('v452UpdateFlipUI();v452ReviewNavigation();', 'configureNotebookStageRatings(deck);\n        v452UpdateFlipUI();v452ReviewNavigation();');
+  replace("if(toDecks){v451ActiveDeckId=null;v454SelectedCards.clear();}", `if (notebookPage?.reviewId && v451ActiveDeckId === ERROR_NOTEBOOK_ID) {
+          const id = notebookPage.reviewId;
+          notebookPage = null;
+          v451ActiveDeckId = null;
+          setView('reviewCalendar');
+          openReviewDetail(id);
+          return;
+        }
+        if (toDecks && v451ActiveDeckId === ERROR_NOTEBOOK_ID) return openErrorNotebook();
+        if(toDecks){notebookPage = null;v451ActiveDeckId=null;v454SelectedCards.clear();}`);
+  replace("document.getElementById('v451DeckBack').addEventListener('click',()=>{v451ActiveDeckId=null;",
+    "document.getElementById('v451DeckBack').addEventListener('click',()=>{if (v451ActiveDeckId === ERROR_NOTEBOOK_ID) return openErrorNotebook();v451ActiveDeckId=null;");
+  replace('if(v451SessionMode){overview.hidden=true;detail.hidden=true;session.hidden=false;return;}',
+    `const shelf = $('#errorNotebookShelf');
+        if (notebookPage && notebookPage.workspace !== state.activeWorkspaceId) notebookPage = null;
+        const showShelf = !!notebookPage && !notebookPage.subject && !v451SessionMode;
+        shelf.hidden = !showShelf;
+        const notebookMode = showShelf || v451ActiveDeckId === ERROR_NOTEBOOK_ID;
+        $('#flashcardsView').classList.toggle('is-error-notebook', notebookMode);
+        $('#v451FlashcardsHeading').textContent = notebookMode ? 'Caderno de erros' : 'Flashcards.';
+        if (showShelf) {
+          overview.hidden = detail.hidden = session.hidden = true;
+          renderNotebookShelf(v451DeckById(ERROR_NOTEBOOK_ID));
+          return;
+        }
+        if(v451SessionMode){overview.hidden=true;detail.hidden=true;session.hidden=false;return;}`);
+  replace('grid.innerHTML=decks.length?decks.map(d=>{', "const regularDecks = decks.filter(deck => deck.id !== ERROR_NOTEBOOK_ID);\n        grid.innerHTML=regularDecks.length?regularDecks.map(d=>{");
+  replace("const d=v451DeckById(v451ActiveDeckId);\n        if(!d)", `const d=v451DeckById(v451ActiveDeckId);
+        const notebookActive = d?.id === ERROR_NOTEBOOK_ID && !!notebookPage?.subject;
+        $('#v451EditDeck').hidden = notebookActive;
+        $('#studyDeckEyebrow').textContent = notebookActive ? 'CADERNO DE ERROS' : 'BARALHO';
+        if(!d)`);
+  replace("document.getElementById('v451DeckDetailTitle').textContent=d.name;",
+    "document.getElementById('v451DeckDetailTitle').textContent=notebookActive ? notebookSubjectName(notebookPage.subject) : d.name;");
   const existingItems = "const items=d.cards.filter(c=>(c.front+' '+c.back+' '+(subjectNames.get(c.subjectId)||'')).toLocaleLowerCase('pt-BR').includes(filter));";
-  replace(existingItems, `renderNotebookFilters(d, subjectNames);
-        const isNotebook = d.id === ERROR_NOTEBOOK_ID;
-        const items = isNotebook ? filteredNotebookCards(d, subjectNames) : d.cards.filter(c =>
+  replace(existingItems, `const isNotebook = notebookActive;
+        const items = isNotebook ? notebookPageCards(d) : d.cards.filter(c =>
           (c.front+' '+c.back+' '+(subjectNames.get(c.subjectId)||'')).toLocaleLowerCase('pt-BR').includes(filter));
         const action = $('#v451StartReview');
-        action.textContent = isNotebook ? 'Revisar seleção' : 'Estudar agora';
+        action.textContent = isNotebook ? 'Revisar anotações' : 'Estudar agora';
         if (isNotebook) {
-          const ready = items.filter(v451Due).length;
-          const next = items.filter(card => !v451Due(card)).map(notebookDueDate).sort()[0];
+          const ready = items.filter(errorCardIsDue).length;
+          const next = items.map(notebookDueDate).filter(day => day > dateKey()).sort()[0];
           $('#v451DueDeckSummary').textContent = ready ? \`\${ready} \${ready === 1 ? 'anotação pronta' : 'anotações prontas'} para revisar\` :
-            next ? 'Próxima revisão em ' + formatDueDate(next) : 'Nenhuma anotação corresponde aos filtros';
+            next ? 'Próxima revisão em ' + formatDueDate(next) : 'Nenhuma revisão pendente neste baralho';
           action.disabled = !ready;
-          $('#v451DeckCardCount').textContent = \`\${items.length} de \${d.cards.length} anotações\`;
+          $('#v451DeckCardCount').textContent = \`\${items.length} \${items.length === 1 ? 'anotação' : 'anotações'}\`;
         }
         $('#v451CardSearch').placeholder = isNotebook ? 'Buscar pergunta, assunto ou explicação' : 'Buscar pergunta ou matéria';
         const selectable = isNotebook ? items : d.cards;`);
@@ -142,8 +225,7 @@ export async function prepareStudyReviews(study, required) {
   replace('selectAll.checked=!!d.cards.length&&selectionCount===d.cards.length;', 'selectAll.checked=!!selectable.length&&selectionCount===selectable.length;');
   replace('selectAll.indeterminate=selectionCount>0&&selectionCount<d.cards.length;', 'selectAll.indeterminate=selectionCount>0&&selectionCount<selectable.length;');
   replace("if(event.target.checked)deck.cards.forEach(card=>v454SelectedCards.add(card.id));",
-    `const subjects = new Map(state.subjects.map(subject => [subject.id, subject.name]));
-          const cards = deck.id === ERROR_NOTEBOOK_ID ? filteredNotebookCards(deck, subjects) : deck.cards;
+    `const cards = deck.id === ERROR_NOTEBOOK_ID ? notebookPageCards(deck) : deck.cards;
           if(event.target.checked)cards.forEach(card=>v454SelectedCards.add(card.id));`);
   replace("document.getElementById('v451CardSearch').addEventListener('input',()=>{v433Page.flashcards=1;renderFlashcardsPage();});",
     `document.getElementById('v451CardSearch').addEventListener('input', () => {
@@ -154,7 +236,7 @@ export async function prepareStudyReviews(study, required) {
   replace('<strong>${escapeHtml(c.front)}</strong></div><span class="v451-card-status">',
     '<strong>${escapeHtml(c.front)}</strong>${isNotebook ? `<small class="error-card-origin">${escapeHtml(notebookCardMetadata(c))}</small>` : ""}</div><span class="v451-card-status">');
   replace("${v451Due(c)?'Para revisar':'Programada'}",
-    "${v451Due(c)?'Para revisar':isNotebook?'Em ' + escapeHtml(formatDueDate(notebookDueDate(c))):'Programada'}");
+    "${isNotebook ? escapeHtml(notebookCardStatus(c)) : v451Due(c)?'Para revisar':'Programada'}");
   replace('<div class="v451-card-buttons"><button', `<div class="v451-card-buttons">\${isNotebook ? '<button type="button" class="secondary-btn error-card-read" data-fc-action="read-error">Ver anotação</button>' : ''}<button`);
   replace("if(button.dataset.fcAction==='edit-card')v451CardEditor(id);",
     `if (button.dataset.fcAction === 'read-error') openErrorCardDetails(v451DeckById(ERROR_NOTEBOOK_ID)?.cards.find(card => card.id === id));
