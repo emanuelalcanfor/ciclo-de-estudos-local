@@ -221,8 +221,12 @@ html body button.ciclo-modal-x.ciclo-modal-x > svg > path {
 #v451FlashcardBack { overflow-wrap: anywhere; }
 
 #v451ErrorContext:not([hidden]) { display: grid; }
-.error-study-explanation { width: min(100%, 720px); margin: 12px auto; padding: 12px 16px; }
-.error-study-explanation > summary { color: var(--accent-strong); cursor: pointer; font-weight: 750; }
+#flashcardsView .flashcard-review-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#flashcardsView .error-study-explanation:has(button:not([hidden])) { display: flex; justify-content: center; margin: 12px 0; }
+@media (max-width: 600px) {
+  #flashcardsView.is-error-notebook .v451-deck-review-panel { flex-wrap: wrap; }
+  #flashcardsView.is-error-notebook .flashcard-review-actions { width: 100%; justify-content: flex-start; }
+}
 .error-notebook-copy p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .error-notebook-copy a { color: var(--accent-strong); text-decoration: underline; }
 .error-card-origin { color: var(--muted); overflow-wrap: anywhere; }

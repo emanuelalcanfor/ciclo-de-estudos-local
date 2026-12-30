@@ -213,6 +213,9 @@ html[data-theme] #v451CardDialog.error-card-editor #v451CardSides :is(#v451CardF
 }
 #v451CardDialog #v451ErrorContext > label { min-width: 0; }
 #v451CardDialog .error-card-explanation-field { grid-column: 1 / -1; }
+#v451CardDialog .error-card-explanation-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 6px; }
+#v451CardDialog .error-card-explanation-toolbar label { margin: 0; }
+#v451CardDialog #highlightErrorHelp { display: block; margin-top: 5px; color: var(--muted); }
 html[data-theme] #v451CardDialog #v451ErrorDetails {
   min-height: 132px;
   height: 132px;
@@ -227,7 +230,7 @@ html[data-theme] #v451CardDialog #v451ErrorDetails {
 }
 #reviewModalHost .error-note-section h3 { margin: 0 0 5px; font-size: 14px; }
 #reviewModalHost .error-note-section p { margin: 0; }
-#errorStudyExplanationBody .error-note-section h3 { font-size: 14px; margin: 0.75em 0 0.3em; }
+#reviewModalHost .error-note-highlight { color: var(--accent-strong); font-weight: 750; }
 
 @media (max-width: 580px) {
   #v451CardDialog #v451ErrorContext:not([hidden]) { grid-template-columns: minmax(0, 1fr); }

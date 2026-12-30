@@ -9,7 +9,9 @@ const ERROR_CAUSES = new Map([
 ]);
 let notebookPage = null;
 let errorEditorGroup = '';
+let errorNotebookFreeReview = false;
 const NOTEBOOK_UNASSIGNED = 'unassigned';
+const ERROR_HIGHLIGHTS = /\*\*([^*\r\n]+)\*\*/g;
 
 function normalizeErrorContext(context) {
   if (!context || typeof context !== 'object') return null;
@@ -167,38 +169,80 @@ function readErrorCardContext() {
   });
 }
 
-function errorDetailsMarkup(card, showExplanationTitle = true) {
+function highlightErrorSelection() {
+  const field = $('#v451ErrorDetails');
+  const { value, selectionStart, selectionEnd } = field;
+  const selection = value.slice(selectionStart, selectionEnd);
+  const term = selection.trim();
+  field.focus();
+  if (!term || /[\r\n*]/.test(term)) return showToast('Selecione um trecho de uma linha para destacar.');
+
+  const start = selectionStart + selection.indexOf(term);
+  const end = start + term.length;
+  if (value.slice(start - 2, start) === '**' && value.slice(end, end + 2) === '**') {
+    field.setRangeText(term, start - 2, end + 2, 'select');
+  } else {
+    if (value.length + 4 > field.maxLength) return showToast('A explicação atingiu o limite de caracteres.');
+    field.setRangeText(`**${term}**`, start, end);
+    field.setSelectionRange(start + 2, end + 2);
+  }
+}
+
+function formatErrorExplanation(value) {
+  const ranges = [];
+  let text = '';
+  let sourceOffset = 0;
+  for (const match of value.matchAll(ERROR_HIGHLIGHTS)) {
+    text += value.slice(sourceOffset, match.index);
+    const start = text.length;
+    text += match[1];
+    ranges.push([start, text.length]);
+    sourceOffset = match.index + match[0].length;
+  }
+  text += value.slice(sourceOffset);
+  return linkifyText(text, (segment, offset) => {
+    const limit = offset + segment.length;
+    let html = '';
+    let cursor = offset;
+    for (const [from, to] of ranges) {
+      const start = Math.max(from, cursor);
+      const end = Math.min(to, limit);
+      if (start >= end) continue;
+      html += escapeHtml(text.slice(cursor, start)) + `<strong class="error-note-highlight">${escapeHtml(text.slice(start, end))}</strong>`;
+      cursor = end;
+    }
+    return html + escapeHtml(text.slice(cursor, limit));
+  });
+}
+
+function errorDetailsMarkup(card) {
   const context = card.errorContext;
   const sections = [
-    [showExplanationTitle ? 'Explicação detalhada e referências' : '', context?.details ? linkifyText(context.details) : ''],
+    ['Explicação detalhada e referências', context?.details ? formatErrorExplanation(context.details) : ''],
     ['Motivo do erro', context?.cause ? escapeHtml(ERROR_CAUSES.get(context.cause)) : ''],
     ['Referência', context?.source ? linkifyText(context.source) : ''],
   ];
   return sections.filter(([, content]) => content)
-    .map(([title, content]) => `<section class="error-note-section">${title ? `<h3>${title}</h3>` : ''}<p>${content}</p></section>`).join('');
-}
-
-function renderErrorCardAnswer(card, deck) {
-  $('#v451FlashcardBack').textContent = card.back;
-  const panel = $('#errorStudyExplanation');
-  panel.open = false;
-  panel.hidden = true;
-  $('#errorStudyExplanationBody').innerHTML = deck.id === ERROR_NOTEBOOK_ID ? errorDetailsMarkup(card, false) : '';
+    .map(([title, content]) => `<section class="error-note-section"><h3>${title}</h3><p>${content}</p></section>`).join('');
 }
 
 function syncErrorExplanation(flipped) {
-  const panel = $('#errorStudyExplanation');
-  panel.hidden = !flipped || !$('#errorStudyExplanationBody').hasChildNodes();
-  if (panel.hidden) panel.open = false;
+  const context = flipped && v451ActiveDeckId === ERROR_NOTEBOOK_ID ? currentErrorStudyCard()?.errorContext : null;
+  $('#errorStudyExplanation').hidden = !(context?.details || context?.cause || context?.source);
+}
+
+function currentErrorStudyCard() {
+  return v451DeckById(ERROR_NOTEBOOK_ID)?.cards.find(card => card.id === v451ReviewCardId);
 }
 
 function openErrorCardDetails(card) {
   if (!card) return;
-  showReviewModal(`<h2>${escapeHtml(card.front)}</h2>
+  showReviewModal(`<h2 id="errorNoteHeading">${escapeHtml(card.front)}</h2>
     <div class="error-notebook-copy error-note-sections">
       <section class="error-note-section"><h3>Resposta curta</h3><p>${escapeHtml(card.back)}</p></section>
       ${errorDetailsMarkup(card)}
     </div>`);
+  $('#reviewModalHost .review-modal').setAttribute('aria-labelledby', 'errorNoteHeading');
 }
 
 function notebookPageCards(deck) {
@@ -209,7 +253,7 @@ function notebookPageCards(deck) {
     const note = card.errorContext;
     return (card.subjectId || NOTEBOOK_UNASSIGNED) === subject &&
       (!reviewId || reviewStagesForCard(card)?.id === reviewId) &&
-      (!term || [card.front, card.back, note?.details, note?.topic, note?.source].join(' ').toLocaleLowerCase('pt-BR').includes(term));
+      (!term || [card.front, card.back, note?.details?.replace(ERROR_HIGHLIGHTS, '$1'), note?.topic, note?.source].join(' ').toLocaleLowerCase('pt-BR').includes(term));
   });
 }
 
@@ -220,7 +264,7 @@ function notebookCardStatus(card) {
   return due ? 'Em ' + formatDueDate(due) : 'Sem revisão pendente';
 }
 
-function configureNotebookStageRatings(deck) {
+function configureNotebookStageRatings(deck, card) {
   const isNotebook = deck.id === ERROR_NOTEBOOK_ID;
   for (const level of ['Again', 'Hard', 'Good', 'Easy']) {
     const indicator = $('#v451Rating' + level);
@@ -229,8 +273,9 @@ function configureNotebookStageRatings(deck) {
     if (level === 'Again') button.querySelector('strong').textContent = isNotebook ? 'Não lembrei' : 'Muito difícil';
     if (level === 'Good') button.querySelector('strong').textContent = isNotebook ? 'Lembrei' : 'Bom';
     if (isNotebook) {
-      indicator.textContent = 'Na sequência de revisões';
-      button.title = 'A data acompanha esta sequência de revisões';
+      const repeat = errorNotebookFreeReview && level === 'Again' && v492RepeatRule('again', v492Repetitions.get(card.id) || 0);
+      indicator.textContent = repeat ? 'Nesta sessão' : errorNotebookFreeReview ? 'Revisão livre' : 'Na sequência de revisões';
+      button.title = errorNotebookFreeReview ? 'Revisão livre, sem alterar o calendário' : 'A data acompanha esta sequência de revisões';
     }
   }
 }
@@ -244,6 +289,14 @@ function notebookCardMetadata(card) {
 
 function initializeErrorNotebook() {
   for (const [value, label] of ERROR_CAUSES) $('#v451ErrorCause').add(new Option(label, value));
+  $('#openFreeErrorReview').onclick = () => v451StartReview(true);
+  $('#errorStudyExplanation').onclick = () => openErrorCardDetails(currentErrorStudyCard());
+  $('#highlightErrorDetails').onclick = highlightErrorSelection;
+  $('#v451ErrorDetails').addEventListener('keydown', event => {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'b') return;
+    event.preventDefault();
+    highlightErrorSelection();
+  });
   document.addEventListener('click', event => {
     if (event.target.closest('[data-open-error-notebook]')) openErrorNotebook();
     const trigger = event.target.closest('[data-error-session]');

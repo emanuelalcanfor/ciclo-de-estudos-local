@@ -218,12 +218,16 @@ test('os erros acompanham a revisão existente e preservam o progresso do modal'
   await expect(modal.getByLabel('Questão · FGV', { exact: true })).toHaveValue('42');
   await modal.getByRole('button', { name: 'Revisar anotações', exact: true }).click();
   await expect(page.locator('#v451FlashcardFront')).toHaveText('Qual conceito a banca trocou?');
+  const explanation = page.getByRole('button', { name: 'Ver explicação detalhada' });
+  await expect(explanation).toBeHidden();
   await page.locator('#v451FlipCard').click();
   await expect(page.locator('#v451FlashcardBack')).toHaveText('Confundi diretriz e execução.');
-  const panel = page.locator('#errorStudyExplanation');
-  await panel.locator('summary').press('Space');
-  await expect(panel).toContainText('Separar o papel de cada instituição.');
-  await expect(panel.getByRole('link', { name: 'https://questions.example.test/42' })).toHaveAttribute('target', '_blank');
+  await explanation.press('Space');
+  const details = page.getByRole('dialog', { name: 'Qual conceito a banca trocou?' });
+  await expect(details).toContainText('Separar o papel de cada instituição.');
+  await expect(details.getByRole('link', { name: 'https://questions.example.test/42' })).toHaveAttribute('target', '_blank');
+  await page.keyboard.press('Escape');
+  await expect(explanation).toBeFocused();
   await page.locator('#v451RatingGood').click();
   await expect.poll(() => card()?.errorContext?.reviewedStages).toEqual(['review-one']);
   expect(savedReview(model, 'review-one').completedAt).toBeNull();
@@ -236,6 +240,75 @@ test('os erros acompanham a revisão existente e preservam o progresso do modal'
   await page.reload();
   await openReview(page, 'review-two');
   await expect(modal.getByRole('button', { name: 'Revisar anotações', exact: true })).toBeVisible();
+});
+
+test('revisão livre abre cartas futuras e antigas sem gravar avaliações ou mexer no calendário', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-12-28T14:00:00Z'));
+  const model = await initialStudy(page, state => {
+    state.reviews[0].dueDate = '2026-12-30';
+    state.reviews[1].dueDate = '2027-01-02';
+    state.flashcardDecks = [{ id: 'ciclo-caderno-de-erros', name: 'Caderno de erros', cards: [
+      { id: 'futura', subjectId: 'bancos', front: 'Atribuições do CMN', back: 'Formula as diretrizes.',
+        errorContext: { reviewGroupId: 'group', studiedOn: '2026-12-24' } },
+      { id: 'antiga', subjectId: 'bancos', front: 'Bancos e supervisão', back: 'Depende da instituição.',
+        errorContext: { reviewGroupId: 'sequencia-concluida', studiedOn: '2026-12-24' } },
+    ] }];
+  });
+  const openDeck = async () => {
+    await page.locator('#dashboardView [data-open-error-notebook]').click();
+    await page.getByRole('button', { name: 'Abrir baralho de Conhecimentos Bancários' }).click();
+  };
+  await openDeck();
+  await expect(page.locator('#v451StartReview')).toBeDisabled();
+
+  await page.locator('[data-card-id="futura"] [data-fc-action="edit-card"]').click();
+  const editor = page.getByRole('dialog', { name: 'Editar anotação de erro' });
+  const field = editor.getByLabel('Explicação detalhada (opcional)');
+  await field.fill('Atenção às diretrizes.\nVeja https://questions.example.test/sfn');
+  const highlight = editor.getByRole('button', { name: 'Destacar trecho' });
+  await field.evaluate(input => input.setSelectionRange(0, 'Atenção'.length));
+  await highlight.click();
+  await expect(field).toHaveValue('**Atenção** às diretrizes.\nVeja https://questions.example.test/sfn');
+  await highlight.click();
+  await expect(field).toHaveValue('Atenção às diretrizes.\nVeja https://questions.example.test/sfn');
+  await highlight.click();
+  await field.evaluate(input => {
+    const start = input.value.lastIndexOf('/sfn') + 1;
+    input.setSelectionRange(start, start + 3);
+  });
+  await field.press('Control+b');
+  await editor.getByRole('button', { name: 'Salvar carta' }).click();
+  await expect.poll(() => model.body.state.flashcardDecks[0].cards[0].errorContext.details).toBe('**Atenção** às diretrizes.\nVeja https://questions.example.test/**sfn**');
+  await page.reload();
+  await openDeck();
+  await page.locator('[data-card-id="futura"] [data-fc-action="read-error"]').click();
+  const details = page.getByRole('dialog', { name: 'Atribuições do CMN' });
+  await expect(details.locator('strong.error-note-highlight')).toHaveText(['Atenção', 'sfn']);
+  await expect(details.getByRole('link')).toHaveAttribute('href', 'https://questions.example.test/sfn');
+  await details.getByRole('button', { name: 'Fechar janela' }).click();
+
+  const before = JSON.stringify(model.body.state);
+  const revision = model.revision;
+  await page.getByRole('button', { name: 'Revisão livre' }).click();
+  await expect(page.locator('#v451SessionCounter')).toContainText('Revisão livre');
+  await expect(page.locator('#v451FlashcardFront')).toHaveText('Atribuições do CMN');
+  await page.locator('#v451FlipCard').click();
+  await page.getByRole('button', { name: 'Ver explicação detalhada' }).click();
+  await expect(details.locator('strong.error-note-highlight').first()).toHaveText('Atenção');
+  await page.keyboard.press('3');
+  await expect(details).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('#v451RatingGood').click();
+  await expect(page.locator('#v451FlashcardFront')).toHaveText('Bancos e supervisão');
+  await page.locator('#v451FlipCard').click();
+  await expect(page.getByRole('button', { name: 'Ver explicação detalhada' })).toBeHidden();
+  await page.locator('#v451RatingGood').click();
+  await expect(page.getByRole('heading', { name: 'Revisão livre concluída' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ver cartas deste baralho' }).click();
+  await expect(page.locator('#v451StartReview')).toBeDisabled();
+  expect(JSON.stringify(model.body.state)).toBe(before);
+  expect(model.revision).toBe(revision);
 });
 
 test('cria baralhos só para matérias do ciclo e mantém as anotações antigas separadas', async ({ page }) => {
