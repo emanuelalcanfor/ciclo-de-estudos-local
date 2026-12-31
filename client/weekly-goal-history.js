@@ -41,7 +41,7 @@ function openWeeklyGoalHistory(weeks, target, editGoal) {
   const rows = weeks.map(({ start, end, goal, studied }) => {
     const status = goal === null ? 'Sem meta' : studied >= goal ? 'Cumprida' : 'Não cumprida';
     return `<tr>
-      <td data-label="Período">${dateMarkup(start, start.slice(0, 4) !== end.slice(0, 4))} a ${dateMarkup(end, true)}</td>
+      <td data-label="Período"><span>${dateMarkup(start, start.slice(0, 4) !== end.slice(0, 4))} a ${dateMarkup(end, true)}</span></td>
       <td data-label="Tempo estudado">${goalDurationLabel(studied)}</td>
       <td data-label="Meta da semana">${goal === null ? '—' : goalDurationLabel(goal)}</td>
       <td data-label="Resultado"><strong class="weekly-history-status">${status}</strong></td>

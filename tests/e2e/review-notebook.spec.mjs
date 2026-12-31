@@ -145,6 +145,8 @@ test('exibe o histórico semanal em modal responsivo e só aplica a sugestão ap
   const suggestion = dialog.locator('.weekly-history-suggestion');
   expect((await suggestion.boundingBox()).y).toBeGreaterThanOrEqual(tableRect.y + tableRect.height);
   expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  const dates = await rows.first().locator('time').evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
+  expect(dates[0]).toBeCloseTo(dates[1]);
   await expect(dialog).toContainText('Reduzir a meta para 3 h 15 min por semana');
   await dialog.getByRole('button', { name: 'Revisar sugestão' }).click();
   const editor = page.getByRole('dialog', { name: 'Meta semanal de estudos' });
