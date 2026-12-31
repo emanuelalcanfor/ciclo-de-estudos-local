@@ -14,7 +14,9 @@ const hiddenDeliveryErrors = new Set(['user_not_found', 'user_already_exists', '
 function authError(error, message) {
   if (!error) return;
   if (error.status === 429) throw new RequestError(429, 'Muitas tentativas. Aguarde e tente novamente.');
-  if (error.status >= 500) throw new RequestError(503, 'Serviço de acesso temporariamente indisponível.');
+  if (!Number.isInteger(error.status) || error.status < 400 || error.status >= 500) {
+    throw new RequestError(503, 'Serviço de acesso temporariamente indisponível.');
+  }
   throw new RequestError(400, message);
 }
 
