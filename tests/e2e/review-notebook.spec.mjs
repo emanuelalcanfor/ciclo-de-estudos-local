@@ -51,6 +51,72 @@ const initialStudy = async (page, customize = () => {}) => {
 const openReview = (page, id = 'review-one') => page.locator(`#pendingReviewsList button[data-open-review="${id}"]`).click();
 const savedReview = (model, id) => model.body.state.reviews.find(item => item.id === id);
 
+test('liga plano, questões, revisões e fontes na ficha e no Painel', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-31T14:00:00Z'));
+  const model = await initialStudy(page, state => {
+    state.studyPlans = [{ id: 'bnb', name: 'BNB', subjects: [
+      { id: 'plan-bancos', name: 'Conhecimentos Bancários', linkedSubjectId: 'bancos', topics: [
+        { id: 'sfn', name: 'Sistema Financeiro Nacional', aliases: ['SFN'], priority: 'high', done: true },
+        { id: 'credito', name: 'Crédito', priority: 'medium' },
+      ] },
+    ] }];
+    state.activeStudyPlanId = 'bnb';
+    state.history = [{ id: 'sfn-session', subjectId: 'bancos', planTopicId: 'sfn',
+      studiedAt: '2026-12-30T14:00:00.000Z', durationMinutes: 30, questionEntries: [
+        { id: 'sfn-1', topic: 'SFN', questions: 20, correct: 11 },
+        { id: 'sfn-2', topic: 'Sistema Financeiro Nacional', questions: 20, correct: 11 },
+        { id: 'credito-1', topic: 'Credito', questions: 1, correct: 0 },
+      ] }];
+    state.reviews[0].sourceSessionId = 'sfn-session';
+    state.reviews[0].dueDate = '2026-12-31';
+    state.reviews[1].sourceSessionId = 'sfn-session';
+    state.reviews[1].dueDate = '2027-01-04';
+    state.flashcardDecks = [{ id: 'ciclo-caderno-de-erros', name: 'Caderno de erros', cards: [
+      { id: 'sfn-error', subjectId: 'bancos', front: 'Competência do CMN?', back: 'É órgão normativo.',
+        errorContext: { topic: 'SFN', reviewGroupId: 'group' } },
+    ] }];
+  });
+  const nav = view => page.locator('#mainNavigation [data-view="' + view + '"]').evaluate(button => button.click());
+  const dashboard = page.locator('#studyTopicDashboard');
+  await expect(dashboard).toContainText('55% · 22 de 40 acertos');
+  await dashboard.locator('summary').click();
+  await expect(dashboard.locator('#studyTopicWeek')).toContainText('22 de 41 acertos');
+  await dashboard.locator('#studyTopicMinutes').selectOption('10');
+  await expect(dashboard.getByRole('button', { name: 'Abrir revisão' })).toBeVisible();
+  await dashboard.getByRole('button', { name: 'Abrir revisão' }).click();
+  await expect(page.locator('#reviewModalHost')).toContainText('SFN');
+  await page.keyboard.press('Escape');
+  await nav('studyPlans');
+  await page.getByRole('button', { name: 'Ver ficha de Sistema Financeiro Nacional' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Sistema Financeiro Nacional' });
+  await expect(sheet).toContainText('22 de 40 acertos');
+  await expect(sheet).toContainText('Competência do CMN?');
+  await sheet.getByLabel('Onde parei').fill('Página 24');
+  await sheet.getByLabel('Link do material').fill('https://study.example.test/sfn.pdf#page=24');
+  await sheet.getByLabel('Link do filtro ou caderno do Gran').fill('https://questoes.grancursosonline.com.br/questoes?filtro=sfn');
+  await sheet.getByRole('button', { name: 'Salvar ponto e fontes' }).click();
+  await expect(sheet.getByRole('link', { name: 'Continuar no material' })).toHaveAttribute('href', 'https://study.example.test/sfn.pdf#page=24');
+  await expect.poll(() => model.body.state.studyPlans[0].subjects[0].topics[0].resume).toBe('Página 24');
+
+  await sheet.getByRole('button', { name: 'Registrar sessão' }).click();
+  const sessionForm = page.locator('#sessionForm');
+  await expect(sessionForm.getByLabel('Assunto do plano')).toHaveValue('sfn');
+  await sessionForm.locator('[name=durationMinutes]').fill('15');
+  await sessionForm.locator('button[data-advance=false]').click();
+  await expect.poll(() => model.body.state.history[0].planTopicId).toBe('sfn');
+  await page.getByRole('button', { name: 'Registrar sem criar revisões' }).click();
+  await page.reload();
+  await nav('questionPerformance');
+  const ranking = page.locator('section[aria-labelledby=topicRankingHeading]');
+  await expect(ranking.locator('tbody tr').first()).toContainText('Sistema Financeiro Nacional');
+  await expect(ranking.locator('tbody tr').nth(1)).toContainText('Amostra pequena');
+  await ranking.getByRole('button', { name: 'Sistema Financeiro Nacional' }).click();
+  await expect(sheet).toContainText('45 min');
+  await expect(sheet.getByRole('link', { name: 'Abrir lista de questões' })).toHaveAttribute('href', 'https://questoes.grancursosonline.com.br/questoes?filtro=sfn');
+  await sheet.getByRole('button', { name: 'Registrar questões' }).click();
+  await expect(page.locator('#sessionQuestionManagerOverlay input').first()).toHaveValue('Sistema Financeiro Nacional');
+});
+
 test('preserva o ponto anterior e sincroniza dois filtros separadamente', async ({ page }) => {
   const model = await initialStudy(page);
   await openReview(page);

@@ -77,6 +77,7 @@ export async function prepareStudyReviews(study, required) {
         <label>Por que errei? <select id="v451ErrorCause"><option value="">Opcional</option></select></label>
         <label>Referência clicável (opcional)<input type="text" id="v451ErrorSource" data-no-capitalize maxlength="1000" placeholder="Cole um endereço https:// ou anote a fonte"></label>
         <label>Assunto (opcional)<input type="text" id="v451ErrorTopic" maxlength="180" placeholder="Ex.: Sistema Financeiro Nacional"></label>
+        <label hidden>Assunto do plano<select id="errorNotePlanTopic"></select></label>
         <label>Sessão de origem <select id="v451ErrorSession"></select></label>
         <label>Data do estudo <input type="date" id="v451ErrorDate"></label>
       </div>`.replaceAll('\n', ' '));

@@ -37,11 +37,12 @@ function appendStudyReviewSequence({ subject, day, sessionId, title, links = [],
   const groupId = reuse || uid();
   const retainedReviews = reuse ? state.reviews.filter(stage => stage.groupId !== reuse) : state.reviews;
   const stableLinks = links.map(link => ({ ...link, id: link.id || uid() }));
+  const planTopicId = state.history.find(session => session.id === sessionId)?.planTopicId;
   state.reviews = [...retainedReviews, ...intervals.map(days => ({
     id: (reuse ? existing.find(stage => stage.intervalDays === days)?.id : '') || uid(), groupId, subjectId: subject.id, subjectName: subject.name, lessonTitle: title,
     links: stableLinks.map(link => ({ ...link })), dueDate: addDaysToDateKey(day, days),
     intervalDays: days, sourceSessionId: sessionId || '', sequenceStartDate: day,
-    completedAt: null, ...(notebookOnly ? { notebookOnly: true } : {}),
+    completedAt: null, ...(planTopicId ? { planTopicId } : {}), ...(notebookOnly ? { notebookOnly: true } : {}),
   }))];
   return groupId;
 }

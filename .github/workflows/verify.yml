@@ -45,6 +45,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Verificar revisões e ficha do assunto com dados fictícios
+        env:
+          CICLO_TEST_BASE_URL: https://ciclo.local.test
+        run: |
+          node scripts/prepare.mjs
+          npm run test:e2e -- tests/e2e/review-notebook.spec.mjs
       - name: Iniciar PostgreSQL, GoTrue e Mailpit locais
         shell: bash
         run: |

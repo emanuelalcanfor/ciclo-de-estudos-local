@@ -21,6 +21,7 @@ function normalizeErrorContext(context) {
     source: text('source', 1000),
     details: text('details', 4000),
     topic: text('topic', 180),
+    ...(normalizePlanTopicId(context.planTopicId) ? { planTopicId: normalizePlanTopicId(context.planTopicId) } : {}),
     sessionId: text('sessionId', 160),
     reviewGroupId: text('reviewGroupId', 160),
     reviewedStages: Array.isArray(context.reviewedStages) ? [...new Set(context.reviewedStages.filter(id => typeof id === 'string' && id.length > 0 && id.length <= 160))].slice(-100) : [],
@@ -157,7 +158,13 @@ function prepareErrorCardEditor(card, deck, context) {
     options.unshift([initialId, session ? notebookSessionLabel(session) : 'Sessão vinculada anteriormente']);
   }
   setNotebookOptions(sessionSelect, [['', 'Informar apenas a data'], ...options], initialId);
-  sessionSelect.onchange = () => { errorEditorGroup = ''; };
+  const topicPicker = $('#errorNotePlanTopic');
+  const initialTopic = previous?.planTopicId || (previous?.topic ? '' : sessions.find(item => item.id === initialId)?.planTopicId);
+  fillStudyTopicPicker(topicPicker, subjectId, initialTopic);
+  sessionSelect.onchange = () => {
+    errorEditorGroup = '';
+    if (!topicPicker.value) fillStudyTopicPicker(topicPicker, subjectId, sessions.find(item => item.id === sessionSelect.value)?.planTopicId);
+  };
   return true;
 }
 
@@ -165,6 +172,7 @@ function readErrorCardContext() {
   return normalizeErrorContext({
     cause: $('#v451ErrorCause').value, source: $('#v451ErrorSource').value,
     details: $('#v451ErrorDetails').value, topic: $('#v451ErrorTopic').value,
+    planTopicId: $('#errorNotePlanTopic').value,
     sessionId: $('#v451ErrorSession').value, studiedOn: $('#v451ErrorDate').value || dateKey(),
   });
 }
