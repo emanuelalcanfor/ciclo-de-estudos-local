@@ -110,6 +110,105 @@ test('liga plano, questões, revisões e fontes sem incluir o bloco Próximo pas
   await expect(page.locator('#sessionQuestionManagerOverlay input').first()).toHaveValue('Sistema Financeiro Nacional');
 });
 
+test('iguala os cartões lado a lado e usa divisórias retas no anel do ciclo', async ({ page }) => {
+  await initialStudy(page, state => {
+    state.subjects.push(
+      { id: 'portugues', name: 'Língua Portuguesa' },
+      { id: 'matematica', name: 'Matemática' },
+      { id: 'logica', name: 'Raciocínio Lógico' },
+    );
+    state.cycle.push('portugues', 'matematica', 'logica');
+    state.studyPlans = [{
+      id: 'bnb', name: 'BNB', subjects: [{
+        id: 'plano-bancos', name: 'Conhecimentos Bancários', linkedSubjectId: 'bancos',
+        topics: [{ id: 'sfn', name: 'Sistema Financeiro Nacional' }],
+      }],
+    }];
+    state.activeStudyPlanId = 'bnb';
+  });
+  const cycle = page.locator('#dashboardContent .current-card');
+  const session = page.locator('#dashboardContent .dashboard-session-panel');
+  const measure = async () => Promise.all([cycle.boundingBox(), session.boundingBox()]);
+  await expect(session.locator('label', { hasText: 'Assunto do plano' })).toBeVisible();
+  let [left, right] = await measure();
+  expect(left.y).toBeCloseTo(right.y);
+  expect(left.height).toBeCloseTo(right.height);
+  expect((await cycle.locator('#progressInput').boundingBox()).height).toBeLessThanOrEqual(152);
+
+  const segments = cycle.locator('.cycle-ring-segment');
+  await expect(segments).toHaveCount(4);
+  await expect(cycle.locator('.cycle-ring-segment.is-filled')).toHaveCount(1);
+  const distances = await segments.evaluateAll(paths => {
+    const coordinates = paths.map(path => path.getAttribute('d').match(/-?\d+(?:\.\d+)?/g).map(Number));
+    return coordinates.map((segment, index) => {
+      const next = coordinates[(index + 1) % coordinates.length];
+      return {
+        outer: Math.hypot(next[0] - segment[7], next[1] - segment[8]),
+        inner: Math.hypot(next[16] - segment[9], next[17] - segment[10]),
+      };
+    });
+  });
+  for (const { inner, outer } of distances) {
+    expect(inner).toBeCloseTo(outer, 3);
+    expect(outer).toBeCloseTo(3.1, 3);
+  }
+
+  await session.locator('[name="subjectId"]').selectOption('portugues', { force: true });
+  [left, right] = await measure();
+  expect(left.height).toBeCloseTo(right.height);
+  await page.setViewportSize({ width: 390, height: 844 });
+  [left, right] = await measure();
+  expect(right.y).toBeGreaterThanOrEqual(left.y + left.height);
+  await expect(session.getByRole('button', { name: 'Registrar sessão', exact: true })).toBeVisible();
+});
+
+test('Novo ciclo apaga as metas da preparação ativa mesmo sem sessões ou etapas', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-31T14:00:00Z'));
+  const model = await initialStudy(page, state => {
+    state.cycle = [];
+    state.reviews = [];
+    state.weeklyGoalWeekday = 1;
+    state.weeklyGoalMinutes = 480;
+    state.weeklyGoalChanges = [{ week: '2026-12-07', minutes: 300 }, { week: '2026-12-28', minutes: 480 }];
+    state.weeklyGoalSchedule = state.weeklyGoalChanges.map(item => ({ ...item, weekday: 1 }));
+    state.activeWorkspaceId = 'bnb';
+    state.workspaces = [
+      { id: 'bnb', name: 'Banco do Nordeste', data: { subjects: state.subjects, cycle: [] } },
+      { id: 'outro', name: 'Outra preparação', data: {
+        subjects: state.subjects, cycle: [], weeklyGoalMinutes: 90, weeklyGoalChanges: [{ week: '2026-12-27', minutes: 90 }],
+      } },
+    ];
+  });
+  const nav = view => page.locator('#mainNavigation [data-view="' + view + '"]').evaluate(button => button.click());
+  await expect(page.locator('#weeklyGoalPanel')).toContainText('8 h');
+  await nav('settings');
+  const resetIcon = page.locator('#resetCounterBtn > svg');
+  const recoveryIcon = page.locator('#recoveryCenterBtn > svg');
+  await expect(resetIcon.locator('path')).toHaveCount(1);
+  await expect(recoveryIcon.locator('path')).toHaveCount(2);
+  await expect(recoveryIcon.locator('path').first()).toHaveAttribute('d', await resetIcon.locator('path').getAttribute('d'));
+
+  const start = page.getByRole('button', { name: 'Novo ciclo (manter matérias)' });
+  const confirmation = page.getByRole('dialog', { name: 'Iniciar novo ciclo?' });
+  await start.click();
+  await expect(confirmation).toContainText('A meta semanal atual e todo o histórico de metas serão apagados.');
+  await confirmation.getByRole('button', { name: 'Cancelar' }).click();
+  expect(model.body.state.weeklyGoalChanges).toHaveLength(2);
+
+  await start.click();
+  await confirmation.getByRole('button', { name: 'Iniciar novo ciclo', exact: true }).click();
+  await expect.poll(() => model.body.state.weeklyGoalChanges).toEqual([]);
+  expect(model.body.state.weeklyGoalMinutes).toBeNull();
+  expect(model.body.state.weeklyGoalSchedule).toEqual([]);
+  expect(model.body.state.weeklyGoalWeekday).toBe(0);
+  expect(model.body.state.subjects.map(item => item.id)).toEqual(['bancos']);
+  expect(model.body.state.workspaces.find(item => item.id === 'outro').data.weeklyGoalMinutes).toBe(90);
+  await page.reload();
+  await nav('dashboard');
+  await expect(page.getByRole('button', { name: 'Ativar meta' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver histórico' })).toHaveCount(0);
+});
+
 test('exibe o histórico semanal em modal responsivo e só aplica a sugestão após salvar', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-31T14:00:00Z'));
   const model = await initialStudy(page, state => {

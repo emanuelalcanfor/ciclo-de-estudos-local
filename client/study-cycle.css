@@ -1,0 +1,19 @@
+@media (min-width: 901px) {
+  #dashboardView #dashboardContent .dashboard-grid > .cycle-overview-column {
+    display: grid !important;
+    align-self: stretch;
+  }
+
+  #dashboardView #dashboardContent .dashboard-grid > .dashboard-session-panel {
+    align-self: stretch !important;
+  }
+
+  #dashboardView #dashboardContent .cycle-overview-column > .current-card {
+    justify-content: flex-start;
+  }
+
+  #dashboardView #dashboardContent .current-card > #progressInput {
+    flex: 1 0 auto;
+    max-height: 152px;
+  }
+}

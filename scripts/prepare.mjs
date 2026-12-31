@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { prepareStudyReviews } from './study-reviews.mjs';
 import { prepareStudyTopics } from './study-topics.mjs';
 import { prepareWeeklyGoalHistory } from './weekly-goal-history.mjs';
+import { prepareStudyCycle } from './study-cycle.mjs';
 
 const sources = await Promise.all(['index.html', 'estudos.html'].map(async file =>
   (await readFile(file, 'utf8')).replaceAll('\r\n', '\n')));
@@ -127,16 +128,18 @@ for (const [original, approved] of visualIconReplacements) {
   study = required(study, original, () => approved);
 }
 
-// Cada ponta usa diagonais de 45° em torno da tangente horizontal do arco.
-const historyArrow = 'M5.6 8.7A8 8 0 1 0 12 5.5M15 2.5l-3 3 3 3';
+const historyArrow = 'M2.29 9.2A10.1 10.1 0 1 0 4.02 5.79M4.02 2.34v3.45h3.45';
+const historyClock = 'M12 1.9v1.7M19.14 4.86l-1.2 1.2M22.1 12h-1.7M19.14 19.14l-1.2-1.2M12 22.1v-1.7M4.86 19.14l1.2-1.2M1.9 12h1.7M12 7.04V12l2.49 2.49';
 const maintenanceIcons = {
-  newCycleBtn: 'M20 12a8 8 0 0 0-8-8H7m3-3L7 4l3 3 M4 12a8 8 0 0 0 8 8h5m-3-3 3 3-3 3',
-  resetCounterBtn: historyArrow,
-  recoveryCenterBtn: `${historyArrow} M12 9.5v4l3 2`,
+  newCycleBtn: ['M20 12a8 8 0 0 0-8-8H7m3-3L7 4l3 3 M4 12a8 8 0 0 0 8 8h5m-3-3 3 3-3 3'],
+  resetCounterBtn: [historyArrow],
+  recoveryCenterBtn: [historyArrow, historyClock],
 };
-for (const [id, path] of Object.entries(maintenanceIcons)) {
+for (const [id, paths] of Object.entries(maintenanceIcons)) {
   const icon = new RegExp(`(<button\\b[^>]*\\bid="${id}"[^>]*>\\s*)<svg\\b[^>]*>[\\s\\S]*?<\\/svg>`);
-  study = required(study, icon, (_, button) => `${button}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`);
+  const lines = paths.map(path => `<path d="${path}"/>`).join('');
+  const width = id === 'newCycleBtn' ? 1.8 : 1.7;
+  study = required(study, icon, (_, button) => `${button}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${lines}</svg>`);
 }
 
 const brand = entryBody.match(/const BRAND_IMAGES=\{"blue":"([^"]+)"/)?.[1];
@@ -251,6 +254,7 @@ study = required(study, '</head>', `${pwaHead}<script src="/pwa/controls.js" def
 study = await prepareStudyReviews(study, required);
 study = await prepareStudyTopics(study, required);
 study = await prepareWeeklyGoalHistory(study, required);
+study = await prepareStudyCycle(study, required);
 study = nonce(study);
 
 await Promise.all([mkdir('.generated', { recursive: true }), mkdir('public/ciclo-assets', { recursive: true })]);
