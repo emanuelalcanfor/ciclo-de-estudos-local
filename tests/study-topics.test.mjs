@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(new URL('../client/study-topics.js', import.meta.url), 'utf8');
-const { buildStudyTopicIndex, collectStudyTopicEvidence, chooseStudyTopicAction, topicAccuracy, normalizeStudyTopicDetails } = runInNewContext(
-  source + '\n({ buildStudyTopicIndex, collectStudyTopicEvidence, chooseStudyTopicAction, topicAccuracy, normalizeStudyTopicDetails })',
+const { buildStudyTopicIndex, collectStudyTopicEvidence, topicAccuracy, normalizeStudyTopicDetails } = runInNewContext(
+  source + '\n({ buildStudyTopicIndex, collectStudyTopicEvidence, topicAccuracy, normalizeStudyTopicDetails })',
   {
     normalizeSearchText: value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(),
     normalizeExternalUrl: value => {
@@ -54,7 +54,7 @@ test('vincula variantes ao mesmo assunto e evita cruzar matérias ou apelidos am
   assert.equal(ambiguous.resolve('bancos', 'sfn', 'SFN')?.topic.id, 'sfn');
 });
 
-test('liga os registros por assunto e usa a amostra recente para sugerir uma ação', () => {
+test('liga os registros por assunto e calcula o desempenho na amostra recente', () => {
   const model = fixture();
   const index = buildStudyTopicIndex(model);
   const stage = { id: 'revisao', groupId: 'g1', subjectId: 'bancos', lessonTitle: 'SFN', dueDate: '2026-12-30' };
@@ -70,8 +70,6 @@ test('liga os registros por assunto e usa a amostra recente para sugerir uma aç
   assert.equal(detail.pending.length, 1);
   assert.equal(detail.errors[0].id, 'card1');
   assert.equal(evidence.stats(index.byId.get('credito')).all.questions, 1);
-  assert.equal(chooseStudyTopicAction(index, evidence, [stage], 'bancos', 10).review.id, 'revisao');
-  assert.equal(chooseStudyTopicAction(index, evidence, [], 'bancos', 45).entry.topic.id, 'sfn');
 });
 
 test('normaliza as fontes e conserva apenas URLs comuns de estudo', () => {

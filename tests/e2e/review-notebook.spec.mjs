@@ -51,7 +51,7 @@ const initialStudy = async (page, customize = () => {}) => {
 const openReview = (page, id = 'review-one') => page.locator(`#pendingReviewsList button[data-open-review="${id}"]`).click();
 const savedReview = (model, id) => model.body.state.reviews.find(item => item.id === id);
 
-test('liga plano, questões, revisões e fontes na ficha e no Painel', async ({ page }) => {
+test('liga plano, questões, revisões e fontes sem incluir o bloco Próximo passo no Painel', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-31T14:00:00Z'));
   const model = await initialStudy(page, state => {
     state.studyPlans = [{ id: 'bnb', name: 'BNB', subjects: [
@@ -77,15 +77,8 @@ test('liga plano, questões, revisões e fontes na ficha e no Painel', async ({ 
     ] }];
   });
   const nav = view => page.locator('#mainNavigation [data-view="' + view + '"]').evaluate(button => button.click());
-  const dashboard = page.locator('#studyTopicDashboard');
-  await expect(dashboard).toContainText('55% · 22 de 40 acertos');
-  await dashboard.locator('summary').click();
-  await expect(dashboard.locator('#studyTopicWeek')).toContainText('22 de 41 acertos');
-  await dashboard.locator('#studyTopicMinutes').selectOption('10');
-  await expect(dashboard.getByRole('button', { name: 'Abrir revisão' })).toBeVisible();
-  await dashboard.getByRole('button', { name: 'Abrir revisão' }).click();
-  await expect(page.locator('#reviewModalHost')).toContainText('SFN');
-  await page.keyboard.press('Escape');
+  await expect(page.locator('#studyTopicDashboard')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Próximo passo' })).toHaveCount(0);
   await nav('studyPlans');
   await page.getByRole('button', { name: 'Ver ficha de Sistema Financeiro Nacional' }).click();
   const sheet = page.getByRole('dialog', { name: 'Sistema Financeiro Nacional' });
@@ -115,6 +108,103 @@ test('liga plano, questões, revisões e fontes na ficha e no Painel', async ({ 
   await expect(sheet.getByRole('link', { name: 'Abrir lista de questões' })).toHaveAttribute('href', 'https://questoes.grancursosonline.com.br/questoes?filtro=sfn');
   await sheet.getByRole('button', { name: 'Registrar questões' }).click();
   await expect(page.locator('#sessionQuestionManagerOverlay input').first()).toHaveValue('Sistema Financeiro Nacional');
+});
+
+test('exibe o histórico semanal em modal responsivo e só aplica a sugestão após salvar', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-31T14:00:00Z'));
+  const model = await initialStudy(page, state => {
+    state.weeklyGoalWeekday = 0;
+    state.weeklyGoalChanges = [{ week: '2026-11-29', minutes: 300 }, { week: '2026-12-27', minutes: 480 }];
+    state.history = [
+      ['2026-11-30', 120],
+      ['2026-12-07', 315],
+      ['2026-12-15', 180],
+      ['2026-12-22', 165],
+      ['2026-12-29', 420],
+    ].map(([day, durationMinutes], index) => ({ id: 'goal-' + index, subjectId: 'bancos', studiedAt: day + 'T14:00:00Z', durationMinutes }));
+  });
+  const button = page.getByRole('button', { name: 'Ver histórico' });
+  const dialog = page.getByRole('dialog', { name: 'Histórico da meta semanal' });
+  await expect(dialog).toBeHidden();
+  await button.click();
+  const table = dialog.getByRole('table');
+  const rows = table.locator('tbody tr');
+  await expect(rows).toHaveCount(4);
+  await expect(rows.first()).toContainText('20/12 a 26/12/2026');
+  await expect(rows.first()).toContainText('2 h 45 min');
+  await expect(rows.first()).toContainText('5 h');
+  await expect(rows.first()).toContainText('Não cumprida');
+  await expect(rows.filter({ hasText: /\bCumprida\b/ })).toHaveCount(1);
+  expect((await dialog.boundingBox()).width).toBeGreaterThan(720);
+  await page.keyboard.press('Escape');
+  await expect(button).toBeFocused();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button.click();
+  const tableRect = await table.boundingBox();
+  const suggestion = dialog.locator('.weekly-history-suggestion');
+  expect((await suggestion.boundingBox()).y).toBeGreaterThanOrEqual(tableRect.y + tableRect.height);
+  expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(dialog).toContainText('Reduzir a meta para 3 h 15 min por semana');
+  await dialog.getByRole('button', { name: 'Revisar sugestão' }).click();
+  const editor = page.getByRole('dialog', { name: 'Meta semanal de estudos' });
+  await expect(editor.locator('#weeklyGoalHours')).toHaveValue('3');
+  await expect(editor.locator('#weeklyGoalMinutes')).toHaveValue('15');
+  expect(model.body.state.weeklyGoalChanges.at(-1).minutes).toBe(480);
+  await editor.getByRole('button', { name: 'Salvar meta' }).click();
+  await expect.poll(() => model.body.state.weeklyGoalChanges.at(-1).minutes).toBe(195);
+  expect(model.body.state.weeklyGoalChanges[0].minutes).toBe(300);
+  expect(model.body.state.history).toHaveLength(5);
+});
+
+test('usa o mesmo livro nos atalhos e no catálogo e guarda um símbolo por matéria e preparação', async ({ page }) => {
+  const model = await initialStudy(page, state => {
+    state.subjects.push({ id: 'portugues', name: 'Língua Portuguesa', weight: 1 });
+    state.cycle.push('portugues');
+    state.history.push({ id: 'historico', subjectId: 'bancos', studiedAt: '2026-12-20T14:00:00Z', durationMinutes: 30 });
+    const subjects = structuredClone(state.subjects);
+    const cycle = [...state.cycle];
+    state.activeWorkspaceId = 'bnb';
+    state.workspaces = [
+      { id: 'bnb', name: 'Banco do Nordeste', data: { subjects, cycle } },
+      { id: 'outro', name: 'Outra preparação', data: { subjects, cycle } },
+    ];
+  });
+  await expect(page.locator('#dashboardView [data-open-error-notebook] [data-notebook-book]')).toHaveCount(1);
+  await expect(page.locator('button[data-error-session="historico"] [data-notebook-book]')).toHaveCount(1);
+  await expect(page.locator('#reviewCalendarView [data-open-error-notebook] [data-notebook-book]').first()).toHaveCount(1);
+  await page.locator('#dashboardView [data-open-error-notebook]').click();
+  const banking = page.getByRole('button', { name: 'Alterar símbolo de Conhecimentos Bancários' });
+  const portuguese = page.getByRole('button', { name: 'Alterar símbolo de Língua Portuguesa' });
+  await expect(banking.locator('[data-notebook-book]')).toBeVisible();
+  await banking.click();
+  const picker = page.getByRole('dialog', { name: 'Símbolo de Conhecimentos Bancários' });
+  await expect(picker.getByRole('button', { name: 'Símbolo Caderno de erros', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await picker.getByRole('button', { name: 'Símbolo Cartas', exact: true }).click();
+  await picker.getByRole('button', { name: 'Salvar símbolo' }).click();
+  await expect(banking).toBeFocused();
+  await expect(banking.locator('.v455-flashcard-icon')).toBeVisible();
+  await expect(portuguese.locator('[data-notebook-book]')).toBeVisible();
+  await expect.poll(() => model.body.state.notebookSubjectIcons?.bancos).toBe('cards');
+  expect(model.body.state.flashcardDecks).toHaveLength(0);
+
+  await page.reload();
+  await page.locator('#dashboardView [data-open-error-notebook]').click();
+  await expect(banking.locator('.v455-flashcard-icon')).toBeVisible();
+  const switcher = page.locator('#v455WorkspaceTrigger');
+  await switcher.click();
+  await page.getByRole('option', { name: 'Outra preparação' }).click();
+  await page.locator('#openFlashcardsNotebook').click();
+  await expect(banking.locator('[data-notebook-book]')).toBeVisible();
+  await page.locator('#errorNotebookShelfBack').click();
+  await expect(page.locator('.ciclo-notebook-entry .v451-deck-icon [data-notebook-book]')).toBeVisible();
+  await page.locator('#v451NewDeck').click();
+  const deck = page.getByRole('dialog', { name: 'Novo baralho' });
+  await deck.getByLabel('Nome do baralho').fill('Concurso BNB');
+  await deck.getByRole('button', { name: 'Símbolo Caderno de erros', exact: true }).click();
+  await deck.getByRole('button', { name: 'Salvar baralho' }).click();
+  await expect(page.locator('#v451DeckGrid [data-notebook-book]')).toBeVisible();
+  await expect.poll(() => model.body.state.flashcardDecks?.[0]?.iconKey).toBe('error-book');
 });
 
 test('preserva o ponto anterior e sincroniza dois filtros separadamente', async ({ page }) => {
@@ -404,7 +494,7 @@ test('cria baralhos só para matérias do ciclo e mantém as anotações antigas
   await expect(page.getByRole('button', { name: 'Abrir baralho de História cadastrada' })).toHaveCount(0);
   const emptyDeck = page.getByRole('button', { name: 'Abrir baralho de Matemática' });
   await expect(emptyDeck).toBeVisible();
-  await expect(emptyDeck.locator('..').locator('.error-subject-symbol svg')).toHaveCount(1);
+  await expect(emptyDeck.locator('..').locator('.error-subject-symbol [data-notebook-book]')).toHaveCount(1);
   await emptyDeck.click();
   await expect(page.locator('#v451DeckDetailTitle')).toHaveText('Matemática');
   await expect(page.locator('#v451CardList article')).toHaveCount(0);

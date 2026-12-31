@@ -1,0 +1,37 @@
+#reviewModalHost .weekly-history-dialog { width: min(1020px, 100%); }
+.weekly-history-dialog h2 { padding-inline-end: 30px; }
+.weekly-history-intro { margin: 0 0 16px; }
+.weekly-history-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 26%);
+  align-items: start;
+  gap: 16px;
+}
+.weekly-history-table {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.weekly-history-table .data-table { min-width: 0; }
+.weekly-history-table .data-table :is(th, td) { vertical-align: middle; }
+.weekly-history-table .data-table th { white-space: normal; }
+.weekly-history-table time { white-space: nowrap; }
+.weekly-history-suggestion, .weekly-history-empty {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--surface-soft);
+}
+.weekly-history-suggestion h3 { margin: 0 0 8px; font-size: 14px; }
+.weekly-history-suggestion p { margin: 0; font-size: 13px; }
+.weekly-history-suggestion strong { display: block; margin-bottom: 7px; }
+.weekly-history-suggestion button { margin-top: 12px; }
+.weekly-history-empty { margin: 0; }
+@media (max-width: 740px) {
+  .weekly-history-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .weekly-history-table { border: 0; overflow: visible; }
+  .weekly-history-table .data-table tbody td { grid-template-columns: minmax(99px, .47fr) minmax(0, 1fr); }
+}

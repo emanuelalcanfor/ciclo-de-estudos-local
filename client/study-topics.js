@@ -1,7 +1,6 @@
 const TOPIC_MIN_EVIDENCE = 20;
 const GRAN_QUESTIONS_URL = 'https://questoes.grancursosonline.com.br/';
 const TOPIC_PRIORITIES = { high: 'Alta', medium: 'Média', low: 'Baixa' };
-let topicDashboardMinutes = 25;
 
 function normalizePlanTopicId(value) {
   return typeof value === 'string' ? value.trim().slice(0, 100) : '';
@@ -133,7 +132,7 @@ function collectStudyTopicEvidence(model, index, pending, cards, today) {
   const from = addDaysToDateKey(today, -29);
   function stats(entry) {
     const id = entry.topic.id;
-    if (!evidence.has(id)) evidence.set(id, { all: newTopicScore(), recent: newTopicScore(), latest: '', minutes: 0, pending: [], errors: [], contacts: new Set() });
+    if (!evidence.has(id)) evidence.set(id, { all: newTopicScore(), recent: newTopicScore(), latest: '', minutes: 0, pending: [], errors: [] });
     return evidence.get(id);
   }
   const sessions = new Map(model.history.map(item => [item.id, item]));
@@ -146,14 +145,12 @@ function collectStudyTopicEvidence(model, index, pending, cards, today) {
       const detail = stats(linked);
       detail.minutes += Number(session.durationMinutes) || 0;
       if (day > detail.latest) detail.latest = day;
-      detail.contacts.add(day);
     }
     for (const question of session.questionEntries || []) {
       const link = index.resolve(session.subjectId, question.planTopicId, question.topic);
       if (!link) continue;
       const detail = stats(link);
       if (day > detail.latest) detail.latest = day;
-      detail.contacts.add(day);
       addTopicScore(detail.all, question);
       if (day >= from && day <= today) addTopicScore(detail.recent, question);
     }
@@ -291,89 +288,4 @@ function openStudyTopicSheet(id) {
     $('#studyTopicSettings [type="submit"]').focus({ preventScroll: true });
     $('#studyTopicStatus').textContent = 'Ficha salva.';
   };
-}
-
-function chooseStudyTopicAction(index, evidence, due, currentId, minutes) {
-  if (minutes <= 10 && due.length) {
-    const review = [...due].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
-    return { review, title: review.lessonTitle || review.subjectName, reason: 'Há uma etapa de revisão que já pode ser retomada.' };
-  }
-  const current = index.bySubject.get(currentId) || [];
-  const available = current.length ? current : index.active.filter(item => item.subjectId);
-  const weight = { high: 0, medium: 1, low: 2 };
-  const ranked = available.map(item => {
-    const data = evidence.stats(item);
-    const weak = data.recent.questions >= TOPIC_MIN_EVIDENCE && topicAccuracy(data.recent) < 70;
-    return { item, data, weak };
-  }).sort((a, b) => Number(b.weak) - Number(a.weak) || Number(a.item.topic.done) - Number(b.item.topic.done) ||
-    (weight[a.item.topic.priority] ?? 1) - (weight[b.item.topic.priority] ?? 1) || a.data.latest.localeCompare(b.data.latest));
-  if (!ranked.length) return null;
-  const { item, data, weak } = ranked[0];
-  const practice = weak || minutes <= 10 || item.topic.done;
-  return {
-    entry: item, practice, title: item.topic.name,
-    reason: weak ? topicScoreText(data.recent) + ' nos últimos 30 dias.' :
-      item.topic.resume ? 'Ponto salvo: ' + item.topic.resume :
-      item.topic.done ? 'A teoria está marcada como concluída. Vale praticar para verificar o que ficou.' :
-      item.topic.priority === 'high' ? 'Este assunto tem prioridade alta no plano e teoria pendente.' : 'Este assunto está no plano e ainda tem teoria pendente.',
-  };
-}
-
-function renderStudyTopicDashboard() {
-  const host = $('#studyTopicDashboard');
-  if (!host) return;
-  const index = buildStudyTopicIndex(state);
-  const today = dateKey();
-  const pending = visiblePendingReviews();
-  const due = pending.filter(stage => stage.dueDate <= today);
-  host.hidden = !index.active.length && !state.history.length;
-  if (host.hidden) return;
-  const evidence = currentStudyTopicEvidence(index, pending);
-  const choice = chooseStudyTopicAction(index, evidence, due, currentCycleSubjectId(), topicDashboardMinutes);
-  const start = weekStartKey(today, state.weeklyGoalWeekday || 0);
-  const week = state.history.filter(session => {
-    const stamp = new Date(session.studiedAt);
-    if (!Number.isFinite(stamp.getTime())) return false;
-    const day = dateKey(stamp);
-    return day >= start && day <= today;
-  });
-  const minutes = week.reduce((sum, item) => sum + (Number(item.durationMinutes) || 0), 0);
-  const goal = weeklyGoalForWeek(state.weeklyGoalChanges, start, state.weeklyGoalSchedule);
-  const score = newTopicScore();
-  week.forEach(item => (item.questionEntries || []).forEach(question => addTopicScore(score, question)));
-  const covered = index.active.filter(item => [...evidence.stats(item).contacts].some(day => day >= start && day <= today)).length;
-  const assessments = [...(state.contests || []), ...(state.simulations || [])].filter(item => item.date >= start && item.date <= today && contestStats(item).finished).length;
-  const needsPractice = index.active.find(item => {
-    const score = evidence.stats(item).recent;
-    return item.topic.priority === 'high' && score.questions >= TOPIC_MIN_EVIDENCE && topicAccuracy(score) < 70;
-  });
-  const weeklyAction = due.length ? 'Reserve um bloco curto para as revisões pendentes.' :
-    needsPractice ? 'Considere reforçar ' + needsPractice.topic.name + ' na próxima rodada.' : '';
-  const recommendation = choice?.title ? `<p class="study-topic-next-name"><strong>${escapeHtml(choice.title)}</strong>${choice.entry ? ' · ' + escapeHtml(choice.entry.subjectName) : ''}</p><p>${escapeHtml(choice.reason)}</p>
-    <div class="study-topic-actions">${choice.entry && !choice.practice ? studyTopicLink(choice.entry.topic.materialUrl, 'Abrir material') : ''}
-    ${choice.entry && choice.practice ? studyTopicLink(choice.entry.topic.practiceUrl || GRAN_QUESTIONS_URL, choice.entry.topic.practiceUrl ? 'Abrir lista de questões' : 'Abrir Gran Questões') : ''}
-    <button type="button" class="primary-btn" id="studyTopicStartAction">${choice.review ? 'Abrir revisão' : choice.practice ? 'Registrar questões' : 'Registrar sessão'}</button>
-    ${choice.entry ? '<button type="button" class="secondary-btn" id="studyTopicOpenAction">Ver ficha</button>' : ''}</div>` :
-    '<p>Vincule assuntos ao seu Plano para receber sugestões de estudo aqui.</p>';
-  const expanded = host.querySelector('#studyTopicWeek')?.open;
-  host.innerHTML = `<section class="panel study-topic-dashboard-card" aria-labelledby="studyTopicNextTitle">
-    <div class="study-topic-dashboard-head"><h2 id="studyTopicNextTitle">Próximo passo</h2><label>Tempo disponível<select id="studyTopicMinutes">${[10,25,45].map(value => `<option value="${value}" ${value === topicDashboardMinutes ? 'selected' : ''}>${value} min</option>`).join('')}</select></label></div>
-    ${recommendation}
-    <details id="studyTopicWeek" ${expanded ? 'open' : ''}><summary>Resumo da semana · ${topicDuration(minutes)} estudados</summary>
-    <dl class="study-topic-metrics">
-      <div><dt>Tempo e meta</dt><dd>${topicDuration(minutes)}${goal ? ' / ' + topicDuration(goal) : ' · Meta não definida'}</dd></div>
-      <div><dt>Assuntos retomados no plano</dt><dd>${covered} de ${index.active.length}</dd></div>
-      <div><dt>Questões em sessões</dt><dd>${topicScoreText(score)}${score.questions && score.questions < TOPIC_MIN_EVIDENCE ? '<small>Amostra pequena</small>' : ''}</dd></div>
-      <div><dt>Revisões abertas até hoje</dt><dd>${due.length}</dd></div>
-      ${assessments ? `<div><dt>Provas e simulados corrigidos</dt><dd>${assessments}</dd></div>` : ''}
-    </dl>${weeklyAction ? '<p>' + escapeHtml(weeklyAction) + '</p>' : ''}<button type="button" class="secondary-btn" id="studyTopicAdjustCycle">Ajustar ciclo</button></details>
-  </section>`;
-  $('#studyTopicMinutes').onchange = event => {
-    topicDashboardMinutes = Number(event.target.value);
-    renderStudyTopicDashboard();
-    $('#studyTopicMinutes').focus({ preventScroll: true });
-  };
-  $('#studyTopicStartAction')?.addEventListener('click', () => choice.review ? openReviewDetail(choice.review.id) : beginStudyTopicSession(choice.entry, choice.practice));
-  $('#studyTopicOpenAction')?.addEventListener('click', () => openStudyTopicSheet(choice.entry.topic.id));
-  $('#studyTopicAdjustCycle').onclick = () => setView('settings');
 }

@@ -11,7 +11,13 @@ let notebookPage = null;
 let errorEditorGroup = '';
 let errorNotebookFreeReview = false;
 const NOTEBOOK_UNASSIGNED = 'unassigned';
+const NOTEBOOK_ICON_KEY = 'error-book';
 const ERROR_HIGHLIGHTS = /\*\*([^*\r\n]+)\*\*/g;
+
+function normalizeNotebookSubjectIcons(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([id, key]) => id && typeof key === 'string' && key.length <= 40));
+}
 
 function normalizeErrorContext(context) {
   if (!context || typeof context !== 'object') return null;
@@ -61,6 +67,55 @@ function notebookSubjectName(id) {
   return subjectById(id)?.name || (id === NOTEBOOK_UNASSIGNED ? 'Sem matéria' : 'Matéria removida');
 }
 
+function notebookSubjectIconKey(id) {
+  const key = state.notebookSubjectIcons?.[id];
+  return V469_VALID_DECK_ICONS.has(key) ? key : NOTEBOOK_ICON_KEY;
+}
+
+function renderNotebookSubjectIcon(button, id) {
+  button.querySelector('.error-subject-icon').innerHTML = v469DeckIconSvg(notebookSubjectIconKey(id));
+}
+
+function editNotebookSubjectIcon(button) {
+  const id = button.dataset.errorSubjectIcon;
+  const workspace = state.activeWorkspaceId;
+  let selected = notebookSubjectIconKey(id);
+  showReviewModal(`<h2 id="notebookIconTitle">Símbolo de ${escapeHtml(notebookSubjectName(id))}</h2>
+    <div id="notebookIconPicker"><div class="v469-deck-icon-grid" role="group" aria-labelledby="notebookIconTitle">
+      ${v469DeckIconOptions(selected)}
+    </div></div>
+    <div class="action-confirm-footer">
+      <button type="button" class="secondary-btn" id="cancelNotebookIcon">Cancelar</button>
+      <button type="button" class="primary-btn" id="saveNotebookIcon">Salvar símbolo</button>
+    </div>`);
+  $('#reviewModalHost .review-modal').setAttribute('aria-labelledby', 'notebookIconTitle');
+  const grid = $('#notebookIconPicker .v469-deck-icon-grid');
+  grid.addEventListener('click', event => {
+    const choice = event.target.closest('[data-v469-icon]');
+    if (!choice) return;
+    selected = choice.dataset.v469Icon;
+    v469SelectDeckIcon(grid, selected);
+  });
+  $('#cancelNotebookIcon').onclick = closeReviewModal;
+  $('#saveNotebookIcon').onclick = () => {
+    if (state.activeWorkspaceId !== workspace || selected === notebookSubjectIconKey(id)) return closeReviewModal();
+    const previous = state.notebookSubjectIcons;
+    rememberUndo('alterar símbolo do caderno de erros');
+    state.notebookSubjectIcons = { ...previous, [id]: selected };
+    if (selected === NOTEBOOK_ICON_KEY) delete state.notebookSubjectIcons[id];
+    if (!saveState()) {
+      state.notebookSubjectIcons = previous;
+      return;
+    }
+    const current = [...$('#errorNotebookDecks').querySelectorAll('[data-error-subject-icon]')]
+      .find(candidate => candidate.dataset.errorSubjectIcon === id);
+    if (current) renderNotebookSubjectIcon(current, id);
+    closeReviewModal();
+    current?.focus({ preventScroll: true });
+    showToast('Símbolo salvo.');
+  };
+}
+
 function openErrorNotebook(subject = '', stage = null) {
   migrateErrorNotebookSchedule(v451DeckById(ERROR_NOTEBOOK_ID));
   notebookPage = { workspace: state.activeWorkspaceId, subject, reviewId: stage?.id || '' };
@@ -92,7 +147,10 @@ function renderNotebookShelf(deck) {
   shelf.innerHTML = [...subjects, ...archived].map(id => {
     const count = totals.get(id) || { all: 0, due: 0 };
     return `<article class="panel error-subject-deck">
-      <span class="error-subject-symbol">${ERROR_NOTEBOOK_ICON}</span>
+      <button type="button" class="error-subject-symbol" data-error-subject-icon="${escapeHtml(id)}" aria-haspopup="dialog" aria-label="Alterar símbolo de ${escapeHtml(notebookSubjectName(id))}" title="Alterar símbolo">
+        <span class="error-subject-icon" aria-hidden="true">${v469DeckIconSvg(notebookSubjectIconKey(id))}</span>
+        <svg class="error-subject-edit-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4 16 10.7-10.7 4 4L8 20l-4.7.7L4 16Zm12-12 1.15-1.15a2.15 2.15 0 0 1 3.04 0l.96.96a2.15 2.15 0 0 1 0 3.04L20 8Z"/></svg>
+      </button>
       <h3>${escapeHtml(notebookSubjectName(id))}</h3>
       <p>${archived.includes(id) ? 'Fora do ciclo ativo · ' : ''}${count.all} ${count.all === 1 ? 'anotação' : 'anotações'} · ${count.due} para revisar</p>
       <button type="button" class="primary-btn error-open-deck" data-error-subject="${escapeHtml(id)}" aria-label="Abrir baralho de ${escapeHtml(notebookSubjectName(id))}">Abrir baralho <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></button>
@@ -318,6 +376,8 @@ function initializeErrorNotebook() {
     $('#openFlashcardsNotebook').focus();
   };
   $('#errorNotebookDecks').addEventListener('click', event => {
+    const iconButton = event.target.closest('[data-error-subject-icon]');
+    if (iconButton) return editNotebookSubjectIcon(iconButton);
     const button = event.target.closest('[data-error-subject]');
     if (button) openErrorNotebook(button.dataset.errorSubject);
   });

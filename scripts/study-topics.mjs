@@ -10,8 +10,6 @@ export async function prepareStudyTopics(study, required) {
   const replace = (needle, replacement) => { study = required(study, needle, replacement); };
   replace('let state = loadState();', () => client + '\n      let state = loadState();');
   replace('</head>', () => '<style>\n' + css + '\n</style></head>');
-  replace('<section id="weeklyGoalPanel"', '<div id="studyTopicDashboard" hidden></div><section id="weeklyGoalPanel"');
-  replace('        renderWeeklyGoalPanel();\n        $(\'#completedCycleCount\')', "        renderWeeklyGoalPanel();\n        renderStudyTopicDashboard();\n        $('#completedCycleCount')");
 
   replace(/(name:t\.name\.trim\(\)\.slice\(0,220\),priority:[^\n]+?doneAt:t\.done===true&&typeof t\.doneAt==='string'\?t\.doneAt:null)/,
     '$1,...normalizeStudyTopicDetails(t)');

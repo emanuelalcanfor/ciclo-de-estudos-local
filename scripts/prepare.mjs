@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { prepareStudyReviews } from './study-reviews.mjs';
 import { prepareStudyTopics } from './study-topics.mjs';
+import { prepareWeeklyGoalHistory } from './weekly-goal-history.mjs';
 
 const sources = await Promise.all(['index.html', 'estudos.html'].map(async file =>
   (await readFile(file, 'utf8')).replaceAll('\r\n', '\n')));
@@ -249,6 +250,7 @@ study = required(study, "          undoSnapshot = null; redoSnapshot = null; und
 study = required(study, '</head>', `${pwaHead}<script src="/pwa/controls.js" defer></script><style>${syncCss}\n${await readFile('client/admin.css', 'utf8')}</style></head>`);
 study = await prepareStudyReviews(study, required);
 study = await prepareStudyTopics(study, required);
+study = await prepareWeeklyGoalHistory(study, required);
 study = nonce(study);
 
 await Promise.all([mkdir('.generated', { recursive: true }), mkdir('public/ciclo-assets', { recursive: true })]);

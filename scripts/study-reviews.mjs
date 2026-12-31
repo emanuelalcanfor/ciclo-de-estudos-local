@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
 const closeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4.5 4.5 19.5 19.5M19.5 4.5 4.5 19.5"/></svg>';
-const notebookIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h13a2 2 0 0 1 2 2v13H6a2 2 0 1 0 0 4h14v1H6a3 3 0 0 1-3-3V4a2 2 0 0 1 2-2Zm5 5v2h5V7h-5Zm0 4v2h5v-2h-5ZM6 5h2v9H6Z" clip-rule="evenodd"/></svg>';
+const notebookIcon = '<svg data-notebook-book viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M6.02 1H20.15Q20.9 1 20.9 1.8V17.91Q20.9 18.8 19.96 18.8V21.38H20.08a.81.81 0 0 1 0 1.62H5.94A2.84 2.84 0 0 1 3.1 20.16V3.95A2.95 2.95 0 0 1 6.02 1ZM7.93 4.82h8.14a.85.85 0 1 1 0 1.7H7.93a.85.85 0 0 1 0-1.7ZM5.99 18.8a1.29 1.29 0 0 0 0 2.58h12.33V18.8Z"/></svg>';
 const notebookButton = `<button type="button" class="primary-btn notebook-entry-action" data-open-error-notebook>${notebookIcon}Caderno de erros</button>`;
 
 export async function prepareStudyReviews(study, required) {
@@ -20,6 +20,26 @@ export async function prepareStudyReviews(study, required) {
   replace('return result + escapeHtml(text.slice(lastIndex));', 'return result + formatText(text.slice(lastIndex), lastIndex);');
   replace(/function openReviewDetail\(id\)\{[\s\S]*?(?=      async function deleteReviewSequence)/, () => reviewDetail + '\n');
   replace('let state = loadState();', () => 'const ERROR_NOTEBOOK_ICON = ' + JSON.stringify(notebookIcon) + ';\n' + notebook + '\n' + schedule + '\n      let state = loadState();');
+  replace('flashcardDecks, workspaces, activeWorkspaceId, profileData };',
+    'flashcardDecks, notebookSubjectIcons: normalizeNotebookSubjectIcons(data.notebookSubjectIcons), workspaces, activeWorkspaceId, profileData };');
+  replace(/#v451DeckDialog (?=\.v469-deck-icon-(?:grid|option))/g, ':is(#v451DeckDialog, #notebookIconPicker) ');
+  replace("[['cards','Cartas'],...SP_ICONS", "[['cards','Cartas'],[NOTEBOOK_ICON_KEY,'Caderno de erros'],...SP_ICONS");
+  replace("return safe==='cards'?v451DeckIcon:spIconSvg(safe);",
+    "return safe === NOTEBOOK_ICON_KEY ? ERROR_NOTEBOOK_ICON : safe === 'cards' ? v451DeckIcon : spIconSvg(safe);");
+  replace(/        grid\.innerHTML=V469_DECK_ICONS\.map[^\n]+/, line =>
+    `        grid.innerHTML = v469DeckIconOptions(hidden.value);
+      }
+      function v469SelectDeckIcon(grid, key) {
+        grid.querySelectorAll('[data-v469-icon]').forEach(button => {
+          const selected = button.dataset.v469Icon === key;
+          button.classList.toggle('is-selected', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        });
+      }
+      function v469DeckIconOptions(selected) {
+${line.replace('grid.innerHTML=', 'return ').replaceAll('hidden.value', 'selected')}`);
+  replace(/          document\.querySelectorAll\('#v469DeckIconOptions \[data-v469-icon\]'\)\.forEach\(btn=>\{[\s\S]*?          \}\);/,
+    '          v469SelectDeckIcon(event.currentTarget, key);');
   replace('progressPage: validNullableNumber(item.progressPage,1,1000000)',
     'linkProgress: normalizeReviewLinkProgress(item.linkProgress), progressPage: validNullableNumber(item.progressPage,1,1000000)');
   replace("Array.isArray(item.links) ? item.links.slice(0,10).map(link => ({label:String(link.label || 'Questões').slice(0,80), url:String(link.url || '').slice(0,1000)})) : []",
@@ -126,7 +146,7 @@ export async function prepareStudyReviews(study, required) {
           if (!saveState()) return;
           closeReviewModal();`);
   replace('<div class="history-actions"><button type="button" class="secondary-btn history-icon-btn" data-edit-session=',
-    `<div class="history-actions"><button type="button" class="secondary-btn history-icon-btn" data-error-session="${'${escapeHtml(item.id)}'}" title="Anotar erro desta sessão" aria-label="Anotar erro desta sessão"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 3h13a2 2 0 0 1 2 2v12H6a2 2 0 0 0 0 4h14v-2H6a.5.5 0 0 1 0-1h14v3a1 1 0 0 1-1 1H6a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2Zm6 3v3H8v2h3v3h2v-3h3V9h-3V6Z" clip-rule="evenodd"/></svg></button><button type="button" class="secondary-btn history-icon-btn" data-edit-session=`);
+    `<div class="history-actions"><button type="button" class="secondary-btn history-icon-btn" data-error-session="${'${escapeHtml(item.id)}'}" title="Anotar erro desta sessão" aria-label="Anotar erro desta sessão">${notebookIcon}</button><button type="button" class="secondary-btn history-icon-btn" data-edit-session=`);
 
   replace(/(<button[^>]*data-edit-session=[^>]*>)[\s\S]*?<\/svg>/,
     '$1<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4 16 10.7-10.7 4 4L8 20l-4.7.7L4 16Zm12-12 1.15-1.15a2.15 2.15 0 0 1 3.04 0l.96.96a2.15 2.15 0 0 1 0 3.04L20 8Z"/></svg>');
